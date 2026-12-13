@@ -23,12 +23,11 @@ type watchBind struct {
 	inner conn.Bind
 	now   func() time.Time
 
-	mu        sync.Mutex
-	sentAt    time.Time
-	recvAt    time.Time
-	signaled  bool
-	done      chan struct{}
-	closeOnce sync.Once
+	mu       sync.Mutex
+	sentAt   time.Time
+	recvAt   time.Time
+	signaled bool
+	done     chan struct{}
 }
 
 func newWatchBind(inner conn.Bind, now func() time.Time) *watchBind {
@@ -62,14 +61,14 @@ func (b *watchBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
 	return wrapped, actual, nil
 }
 
-// Close delegates.
-func (b *watchBind) Close() error {
-	var err error
-	b.closeOnce.Do(func() {
-		err = b.inner.Close()
-	})
-	return err
-}
+// Close delegates every time, and must not be memoised.
+//
+// wireguard-go closes the bind whenever it re-opens its sockets: on IpcSet, on
+// Up, and finally on Close, waiting for the receive routines to return. A
+// "close only once" wrapper swallows the second close, the socket stays open,
+// the receive routine stays blocked in ReadBatch, and Device.Close hangs
+// forever. The loopback test found exactly that.
+func (b *watchBind) Close() error { return b.inner.Close() }
 
 // SetMark delegates.
 func (b *watchBind) SetMark(mark uint32) error { return b.inner.SetMark(mark) }

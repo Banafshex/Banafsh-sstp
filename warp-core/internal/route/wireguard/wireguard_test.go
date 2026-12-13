@@ -222,9 +222,10 @@ func (stubEndpoint) DstIP() netip.Addr   { return netip.MustParseAddr("192.0.2.1
 func (stubEndpoint) SrcIP() netip.Addr   { return netip.Addr{} }
 
 type stubBind struct {
-	mu     sync.Mutex
-	sent   int
-	closed bool
+	mu         sync.Mutex
+	sent       int
+	closed     bool
+	closeCalls int
 }
 
 func (s *stubBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
@@ -237,6 +238,7 @@ func (s *stubBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
 func (s *stubBind) Close() error {
 	s.mu.Lock()
 	s.closed = true
+	s.closeCalls++
 	s.mu.Unlock()
 	return nil
 }
@@ -313,8 +315,18 @@ func TestWatchBindDetectsHandshake(t *testing.T) {
 	if inner.sent != 1 {
 		t.Fatalf("inner bind sent %d datagrams, want 1", inner.sent)
 	}
+	// Every Close must reach the inner bind. wireguard-go closes the bind on
+	// each BindUpdate and again on Device.Close, and it waits for the receive
+	// routines in between: a memoised Close leaves a socket open and hangs that
+	// wait (found by the loopback test, kept here as a one-line regression).
 	if err := wb.Close(); err != nil || !inner.closed {
 		t.Fatalf("Close did not reach the inner bind: %v", err)
+	}
+	if err := wb.Close(); err != nil {
+		t.Fatalf("second Close: %v", err)
+	}
+	if inner.closeCalls != 2 {
+		t.Fatalf("inner Close called %d times, want 2", inner.closeCalls)
 	}
 }
 
