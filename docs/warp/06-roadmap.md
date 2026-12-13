@@ -41,6 +41,11 @@
   - `wireguard.Prober` = پیادهٔ `endpoints.Handshaker`؛ `devtool probe` برای اسکن واقعی.
   - تست کلیدی: **دو دستگاه wireguard-go روی loopback** — یکی نقش edge را بازی می‌کند —
     پس IPC، کلیدها، بستهٔ ساختگی و تشخیص handshake بدون هیچ شبکه‌ای آزموده می‌شوند.
+  - **دو باگ واقعی که همین تست گرفت:** (۱) نسخهٔ pseudo قفل‌شده دو ساعت غلط بود
+    (تایم‌استمپ کامیت `+0200` است و باید به UTC تبدیل شود) و بیلد را می‌شکست؛
+    (۲) `watchBind.Close` با `sync.Once` نوشته شده بود، ولی wireguard-go بین
+    `IpcSet`/`Up`/`Close` چند بار bind را می‌بندد و منتظر خروج receive routine می‌ماند —
+    بستن «فقط یک‌بار» باعث می‌شد سوکت باز بماند و `Device.Close` برای همیشه معلق شود.
 - **F3b-2 — در جریان: `datapath` + trace**
   - `endpoints.Tracer` (L1: `GET verify_url` داخل تونل) روی `tun/netstack` (gVisor) برای
     مسیر هاست؛ روی اندروید همان `Session` با fd از `VpnService`.
