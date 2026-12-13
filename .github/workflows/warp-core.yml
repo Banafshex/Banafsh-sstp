@@ -1,8 +1,10 @@
 name: warp-core
 
 # Unit tests for the Go core that feeds the Android WARP engine (AAR).
-# The network-dependent parts (real WARP, MASQUE) are not tested here; see
-# docs/warp/05-test-plan.md for the integration matrix that runs in netns.
+# Cross-OS steps only build and vet: a windows binary cannot be executed on the
+# Linux runner, so `go test` runs once (linux) and only build/vet are repeated
+# for the other targets. Network-dependent behaviour (real WARP, MASQUE) is in
+# docs/warp/05-test-plan.md, not here.
 on:
   workflow_dispatch:
   push:
@@ -43,9 +45,48 @@ jobs:
         run: go vet ./...
 
       - name: Test
-        env:
-          GOOS: ${{ matrix.goos }}
-        run: go test ./...
+        if: matrix.goos == 'linux'
+        run: go test -json ./... > /tmp/test.json || true
+
+      - name: Report test failures
+        if: matrix.goos == 'linux'
+        run: |
+          python3 - <<'PY'
+          import json
+
+          tests = {}
+          order = []
+          with open('/tmp/test.json') as fh:
+              for line in fh:
+                  line = line.strip()
+                  if not line.startswith('{'):
+                      continue
+                  try:
+                      ev = json.loads(line)
+                  except json.JSONDecodeError:
+                      continue
+                  key = (ev.get('Package', ''), ev.get('Test', ''))
+                  if key not in tests:
+                      tests[key] = []
+                      order.append(key)
+                  if ev.get('Action') == 'output':
+                      tests[key].append(ev.get('Output', '').rstrip('\n'))
+                  elif ev.get('Action') == 'fail':
+                      tests[key].append('FAILED')
+
+          failed = [k for k in order if k[1] and any('FAILED' in l for l in tests[k])]
+          if not failed:
+              raise SystemExit(0)
+
+          chunks = []
+          for pkg, test in failed:
+              body = '\n'.join(l for l in tests[(pkg, test)] if l and 'FAILED' not in l)
+              chunks.append(f"{pkg} :: {test}\n{body}".strip())
+          message = '\n\n'.join(chunks)[:60000]
+          escaped = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f"::error title=failing tests ({len(failed)})::{escaped}")
+          raise SystemExit(1)
+          PY
 
   android-check:
     runs-on: ubuntu-latest
@@ -82,9 +123,9 @@ jobs:
           go-version: 'stable'
           cache: false
 
-      # Informational only: the code is written by hand in some environments,
-      # and a formatting diff must not hide a failing test.
+      # Informational only: the code is hand-written in some environments, and
+      # a formatting diff must not hide a failing test.
       - name: gofmt report
         run: |
-          echo "not gofmt-clean:" 
+          echo "not gofmt-clean:"
           gofmt -l . || true
