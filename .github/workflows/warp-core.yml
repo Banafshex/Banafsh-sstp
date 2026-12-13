@@ -118,12 +118,19 @@ jobs:
                   chunks.append(f"{pkg} (package)\n{body}".strip())
               else:
                   chunks.append(f"{pkg} :: {test}\n{body}".strip())
-          # A timeout or a panic never attaches itself to one test, and its
-          # goroutine dump is the only useful thing in the log.
+          # A timeout or a panic never attaches itself to one test, and the
+          # only useful thing in the log is its head: "panic:" names the test
+          # that was running, and the first goroutine listed is the stuck one.
           for pkg in sorted(failed_pkgs):
-              tail = '\n'.join(raw.get(pkg, [])[-120:])
-              if tail.strip():
-                  chunks.append(f"{pkg} (tail)\n{tail}".strip())
+              lines = raw.get(pkg, [])
+              start = 0
+              for i, line in enumerate(lines):
+                  if 'panic:' in line:
+                      start = i
+                      break
+              head = '\n'.join(line for line in lines[start:start + 90] if line)
+              if head.strip():
+                  chunks.append(f"{pkg} (panic head)\n{head}".strip())
 
           message = '\n\n'.join(chunks)[:60000]
           escaped = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
