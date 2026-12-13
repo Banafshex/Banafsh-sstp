@@ -166,6 +166,7 @@ fallback_chain:      # ترتیب تلاش در حالت auto
 8. `fragment.strategy=awg` نیازمند `enabled: true` و پشتیبانی بیلد (`-tags awg`) است.
 9. ناشناخته‌ها خطا؛ `null` = پیش‌فرض.
 10. هیچ فیلدی از نوع secret نباید در لاگ چاپ شود (تست‌شده در `05-test-plan.md`).
+11. اگر `country ≠ auto` باشد، `endpoints.verify_egress` باید `true` باشد وگرنه خطا. دلیل: در UI برچسب «کشور» فقط با تأیید `cdn-cgi/trace` نمایش داده می‌شود و بدون تأیید، ادعای کشور ممنوع است.
 
 ## ۵. نمونهٔ کامل
 

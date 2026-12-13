@@ -4,7 +4,7 @@
 version: 1
 
 # ---- انتخاب کشور و مسیر ----------------------------------------------------
-country: DE                       # auto | DE | NL | US | TR | AE | ...
+country: DE                       # auto | DE | NL | US | TR | AE | ... (با کشور مشخص، verify_egress باید true باشد)
 mode: auto                        # auto | wireguard | masque | warpinwarp | worker
 
 fallback_chain:                   # فقط در mode=auto معنا دارد

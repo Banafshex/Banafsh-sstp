@@ -4,54 +4,165 @@
   "title": "Banafsh WARP config",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version"],
+  "required": [
+    "version"
+  ],
+  "allOf": [
+    {
+      "description": "rule 11: country != auto requires trace verification",
+      "if": {
+        "properties": {
+          "country": {
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "required": [
+          "country"
+        ]
+      },
+      "then": {
+        "properties": {
+          "endpoints": {
+            "properties": {
+              "verify_egress": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "properties": {
-    "version": {"const": 1},
-    "country": {"type": "string", "pattern": "^(auto|[A-Z]{2})$", "default": "auto"},
-    "mode": {"enum": ["auto", "wireguard", "masque", "warpinwarp", "worker"], "default": "auto"},
+    "version": {
+      "const": 1
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^(auto|[A-Z]{2})$",
+      "default": "auto"
+    },
+    "mode": {
+      "enum": [
+        "auto",
+        "wireguard",
+        "masque",
+        "warpinwarp",
+        "worker"
+      ],
+      "default": "auto"
+    },
     "fallback_chain": {
       "type": "array",
       "minItems": 1,
       "maxItems": 6,
       "uniqueItems": true,
-      "items": {"enum": ["warpinwarp", "wireguard", "masque_h3", "masque_h2", "worker"]},
-      "default": ["warpinwarp", "wireguard", "masque_h3", "masque_h2", "worker"]
+      "items": {
+        "enum": [
+          "warpinwarp",
+          "wireguard",
+          "masque_h3",
+          "masque_h2",
+          "worker"
+        ]
+      },
+      "default": [
+        "warpinwarp",
+        "wireguard",
+        "masque_h3",
+        "masque_h2",
+        "worker"
+      ]
     },
     "fragment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "enabled": {"type": "boolean", "default": false},
-        "strategy": {"enum": ["off", "split", "awg"], "default": "split"},
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "strategy": {
+          "enum": [
+            "off",
+            "split",
+            "awg"
+          ],
+          "default": "split"
+        },
         "split": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "at_bytes": {"type": "integer", "minimum": 16, "maximum": 120, "default": 40},
-            "delay_ms": {"type": "integer", "minimum": 0, "maximum": 200, "default": 2},
-            "only_handshake": {"type": "boolean", "default": true},
-            "auto_disable_after": {"type": "integer", "minimum": 0, "maximum": 10, "default": 2}
+            "at_bytes": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 120,
+              "default": 40
+            },
+            "delay_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200,
+              "default": 2
+            },
+            "only_handshake": {
+              "type": "boolean",
+              "default": true
+            },
+            "auto_disable_after": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "default": 2
+            }
           }
         },
         "awg": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "junk_packets": {"type": "integer", "minimum": 0, "maximum": 16, "default": 3},
-            "junk_min": {"type": "integer", "minimum": 8, "maximum": 1200, "default": 40},
-            "junk_max": {"type": "integer", "minimum": 8, "maximum": 1400, "default": 120}
+            "junk_packets": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16,
+              "default": 3
+            },
+            "junk_min": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 1200,
+              "default": 40
+            },
+            "junk_max": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 1400,
+              "default": 120
+            }
           }
         },
-        "tls_split_for_worker": {"type": "boolean", "default": true}
+        "tls_split_for_worker": {
+          "type": "boolean",
+          "default": true
+        }
       }
     },
     "identity": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "data_dir": {"type": "string"},
-        "auto_reregister_on_401": {"type": "boolean", "default": true},
-        "reuse": {"type": "boolean", "default": true}
+        "data_dir": {
+          "type": "string"
+        },
+        "auto_reregister_on_401": {
+          "type": "boolean",
+          "default": true
+        },
+        "reuse": {
+          "type": "boolean",
+          "default": true
+        }
       }
     },
     "warp": {
@@ -62,44 +173,148 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "api_base": {"type": "string", "format": "uri", "default": "https://api.cloudflareclient.com"},
+            "api_base": {
+              "type": "string",
+              "format": "uri",
+              "default": "https://api.cloudflareclient.com"
+            },
             "api_versions": {
               "type": "array",
               "minItems": 1,
-              "items": {"type": "string", "pattern": "^v0[ai][0-9]{4,}$"}
+              "items": {
+                "type": "string",
+                "pattern": "^v0[ai][0-9]{4,}$"
+              }
             },
-            "user_agent": {"type": "string"},
-            "client_version": {"type": "string"},
-            "device_model": {"type": "string", "maxLength": 32},
-            "locale": {"type": "string", "maxLength": 16},
-            "timeout_ms": {"type": "integer", "minimum": 1000, "maximum": 120000, "default": 20000},
-            "register_backoff": {"$ref": "#/$defs/backoff"}
+            "user_agent": {
+              "type": "string"
+            },
+            "client_version": {
+              "type": "string"
+            },
+            "device_model": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "locale": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 120000,
+              "default": 20000
+            },
+            "register_backoff": {
+              "$ref": "#/$defs/backoff"
+            }
           }
         },
         "wg": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "mtu": {"type": "integer", "minimum": 1080, "maximum": 1420, "default": 1280},
-            "keepalive_s": {"type": "integer", "minimum": 0, "maximum": 300, "default": 25},
-            "handshake_timeout_ms": {"type": "integer", "minimum": 500, "maximum": 15000, "default": 3000},
-            "use_ipv6_endpoint": {"type": "boolean", "default": false},
-            "reserved": {"anyOf": [{"type": "null"}, {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0, "maximum": 255}}]}
+            "mtu": {
+              "type": "integer",
+              "minimum": 1080,
+              "maximum": 1420,
+              "default": 1280
+            },
+            "keepalive_s": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300,
+              "default": 25
+            },
+            "handshake_timeout_ms": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 15000,
+              "default": 3000
+            },
+            "use_ipv6_endpoint": {
+              "type": "boolean",
+              "default": false
+            },
+            "reserved": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  }
+                }
+              ]
+            }
           }
         },
         "masque": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "sni": {"type": "string", "default": "consumer-masque.cloudflareclient.com"},
-            "connect_uri": {"type": "string", "format": "uri", "default": "https://cloudflareaccess.com"},
-            "transport": {"type": "array", "uniqueItems": true, "items": {"enum": ["h3", "h2"]}, "default": ["h3", "h2"]},
-            "mtu": {"type": "integer", "minimum": 1080, "maximum": 1420, "default": 1280},
-            "initial_packet_size": {"type": "integer", "minimum": 1200, "maximum": 1452, "default": 1350},
-            "connection_id_length": {"type": "integer", "minimum": 4, "maximum": 20, "default": 20},
-            "pin_endpoint_key": {"type": "boolean", "default": true},
-            "idle_timeout_s": {"type": "integer", "minimum": 10, "maximum": 600, "default": 60},
-            "allow_anycast_scan": {"type": "boolean", "default": false}
+            "sni": {
+              "type": "string",
+              "default": "consumer-masque.cloudflareclient.com"
+            },
+            "connect_uri": {
+              "type": "string",
+              "format": "uri",
+              "default": "https://cloudflareaccess.com"
+            },
+            "transport": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "h3",
+                  "h2"
+                ]
+              },
+              "default": [
+                "h3",
+                "h2"
+              ]
+            },
+            "mtu": {
+              "type": "integer",
+              "minimum": 1080,
+              "maximum": 1420,
+              "default": 1280
+            },
+            "initial_packet_size": {
+              "type": "integer",
+              "minimum": 1200,
+              "maximum": 1452,
+              "default": 1350
+            },
+            "connection_id_length": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 20,
+              "default": 20
+            },
+            "pin_endpoint_key": {
+              "type": "boolean",
+              "default": true
+            },
+            "idle_timeout_s": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 600,
+              "default": 60
+            },
+            "allow_anycast_scan": {
+              "type": "boolean",
+              "default": false
+            }
           }
         }
       }
@@ -108,42 +323,136 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "source": {"enum": ["auto", "directory", "manual"], "default": "auto"},
-        "directory_url": {"type": "string"},
-        "directory_ttl_hours": {"type": "integer", "minimum": 0, "maximum": 720, "default": 24},
-        "manual": {"type": "array", "items": {"type": "string", "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}(:[0-9]{1,5})?$"}},
-        "ports": {"type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": {"type": "integer", "minimum": 1, "maximum": 65535}},
+        "source": {
+          "enum": [
+            "auto",
+            "directory",
+            "manual"
+          ],
+          "default": "auto"
+        },
+        "directory_url": {
+          "type": "string"
+        },
+        "directory_ttl_hours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720,
+          "default": 24
+        },
+        "manual": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}(:[0-9]{1,5})?$"
+          }
+        },
+        "ports": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
         "probe": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "mode": {"enum": ["handshake", "trace"], "default": "handshake"},
-            "concurrency": {"type": "integer", "minimum": 1, "maximum": 128, "default": 16},
-            "timeout_ms": {"type": "integer", "minimum": 200, "maximum": 15000, "default": 2000}
+            "mode": {
+              "enum": [
+                "handshake",
+                "trace"
+              ],
+              "default": "handshake"
+            },
+            "concurrency": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128,
+              "default": 16
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 15000,
+              "default": 2000
+            }
           }
         },
-        "verify_egress": {"type": "boolean", "default": true},
-        "verify_url": {"type": "string", "format": "uri"},
-        "on_verify_fail": {"enum": ["fallback_auto", "fail"], "default": "fallback_auto"},
-        "cache_ttl_minutes": {"type": "integer", "minimum": 0, "maximum": 10080, "default": 360}
+        "verify_egress": {
+          "type": "boolean",
+          "default": true
+        },
+        "verify_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "on_verify_fail": {
+          "enum": [
+            "fallback_auto",
+            "fail"
+          ],
+          "default": "fallback_auto"
+        },
+        "cache_ttl_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10080,
+          "default": 360
+        }
       }
     },
     "engine": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "stage_timeout_ms": {"$ref": "#/$defs/stageInts"},
-        "stage_attempts": {"$ref": "#/$defs/stageInts"},
-        "backoff": {"$ref": "#/$defs/backoff"},
-        "max_consecutive_failures": {"type": "integer", "minimum": 1, "maximum": 100, "default": 8},
+        "stage_timeout_ms": {
+          "$ref": "#/$defs/stageInts"
+        },
+        "stage_attempts": {
+          "$ref": "#/$defs/stageInts"
+        },
+        "backoff": {
+          "$ref": "#/$defs/backoff"
+        },
+        "max_consecutive_failures": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 8
+        },
         "degraded": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "loss_pct": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
-            "window_s": {"type": "integer", "minimum": 5, "maximum": 600, "default": 30},
-            "min_down_kbps": {"type": "integer", "minimum": 1, "maximum": 100000, "default": 64},
-            "hold_s": {"type": "integer", "minimum": 5, "maximum": 600, "default": 60}
+            "loss_pct": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "window_s": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 600,
+              "default": 30
+            },
+            "min_down_kbps": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 64
+            },
+            "hold_s": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 600,
+              "default": 60
+            }
           }
         }
       }
@@ -152,22 +461,50 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "enabled": {"type": "boolean", "default": false},
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
         "instances": {
           "type": "array",
           "maxItems": 8,
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["url"],
+            "required": [
+              "url"
+            ],
             "properties": {
-              "url": {"type": "string", "pattern": "^wss?://"},
-              "protocol": {"enum": ["vless", "trojan"], "default": "vless"},
-              "uuid": {"type": "string"},
-              "password": {"type": "string"},
-              "path": {"type": "string", "default": "/ws"},
-              "sni": {"type": "string"},
-              "daily_requests": {"type": "integer", "minimum": 0, "maximum": 1000000, "default": 90000}
+              "url": {
+                "type": "string",
+                "pattern": "^wss?://"
+              },
+              "protocol": {
+                "enum": [
+                  "vless",
+                  "trojan"
+                ],
+                "default": "vless"
+              },
+              "uuid": {
+                "type": "string"
+              },
+              "password": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string",
+                "default": "/ws"
+              },
+              "sni": {
+                "type": "string"
+              },
+              "daily_requests": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000,
+                "default": 90000
+              }
             }
           }
         }
@@ -177,42 +514,128 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "enabled": {"type": "boolean", "default": true},
-        "daily_bytes": {"type": "integer", "minimum": 0},
-        "rotate_after_failures": {"type": "integer", "minimum": 1, "maximum": 50, "default": 3},
-        "cooldown_minutes": {"type": "integer", "minimum": 0, "maximum": 1440, "default": 30},
-        "signals": {"type": "array", "uniqueItems": true, "items": {"enum": ["http_429", "ws_close_1015", "throughput_floor", "trace_verify_fail"]}}
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "daily_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rotate_after_failures": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 3
+        },
+        "cooldown_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "default": 30
+        },
+        "signals": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "http_429",
+              "ws_close_1015",
+              "throughput_floor",
+              "trace_verify_fail"
+            ]
+          }
+        }
       }
     },
     "dns": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "mode": {"enum": ["through_tunnel", "system"], "default": "through_tunnel"},
-        "servers": {"type": "array", "maxItems": 4, "items": {"type": "string"}},
-        "bootstrap": {"type": "array", "maxItems": 4, "items": {"type": "string"}}
+        "mode": {
+          "enum": [
+            "through_tunnel",
+            "system"
+          ],
+          "default": "through_tunnel"
+        },
+        "servers": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string"
+          }
+        },
+        "bootstrap": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "routing": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "bypass_iran": {"type": "boolean", "default": true},
-        "bypass_private": {"type": "boolean", "default": true},
-        "bypass_endpoint_ips": {"type": "boolean", "default": true},
-        "excluded_apps": {"type": "array", "items": {"type": "string"}}
+        "bypass_iran": {
+          "type": "boolean",
+          "default": true
+        },
+        "bypass_private": {
+          "type": "boolean",
+          "default": true
+        },
+        "bypass_endpoint_ips": {
+          "type": "boolean",
+          "default": true
+        },
+        "excluded_apps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "log": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "level": {"enum": ["error", "warn", "info", "debug", "trace"], "default": "info"},
-        "file": {"type": "string"},
-        "max_files": {"type": "integer", "minimum": 1, "maximum": 50, "default": 5},
-        "max_size_mb": {"type": "integer", "minimum": 1, "maximum": 100, "default": 1},
-        "redact": {"type": "boolean", "default": true},
-        "console": {"type": "boolean", "default": false}
+        "level": {
+          "enum": [
+            "error",
+            "warn",
+            "info",
+            "debug",
+            "trace"
+          ],
+          "default": "info"
+        },
+        "file": {
+          "type": "string"
+        },
+        "max_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 5
+        },
+        "max_size_mb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 1
+        },
+        "redact": {
+          "type": "boolean",
+          "default": true
+        },
+        "console": {
+          "type": "boolean",
+          "default": false
+        }
       }
     }
   },
@@ -221,21 +644,56 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "base_ms": {"type": "integer", "minimum": 100, "maximum": 60000, "default": 1000},
-        "factor": {"type": "number", "minimum": 1.1, "maximum": 4, "default": 2},
-        "max_ms": {"type": "integer", "minimum": 1000, "maximum": 1800000, "default": 60000},
-        "jitter": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.2}
+        "base_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 60000,
+          "default": 1000
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 1.1,
+          "maximum": 4,
+          "default": 2
+        },
+        "max_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 1800000,
+          "default": 60000
+        },
+        "jitter": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.2
+        }
       }
     },
     "stageInts": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "warpinwarp": {"type": "integer", "minimum": 0},
-        "wireguard": {"type": "integer", "minimum": 0},
-        "masque_h3": {"type": "integer", "minimum": 0},
-        "masque_h2": {"type": "integer", "minimum": 0},
-        "worker": {"type": "integer", "minimum": 0}
+        "warpinwarp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wireguard": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "masque_h3": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "masque_h2": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "worker": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     }
   }

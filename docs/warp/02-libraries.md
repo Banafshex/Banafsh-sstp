@@ -18,8 +18,8 @@
 | MASQUE / CONNECT-IP | `github.com/Diniboy1123/connect-ip-go` (فورک) + `github.com/Diniboy1123/usque/api` به‌عنوان مرجع | MIT | تنها پیاده‌سازی متن‌بازِ **کارکردی** با Cloudflare (انحراف‌های RFC پوشش داده شده)، هم H3 هم H2 |
 | QUIC / HTTP3 | `github.com/quic-go/quic-go` | MIT | استاندارد عملی Go؛ نیاز به تنظیمات خاص WARP (`ConnectionIDLength=20`, `InitialPacketSize=1350`) |
 | TLS با اثرانگشت قابل‌کنترل | `github.com/refraction-networking/utls` | BSD-3-Clause | برای مسیر Worker: ClientHello تکه‌تکه/جعل fingerprint |
-| Worker path (پلن A) | کلاینت مینیمال خودمان (VLESS + Trojan) روی `utls` + `gorilla/websocket` یا `nhooyr/coder websocket` | MIT/BSD | کنترل کامل روی Fragment، حجم کم، لایسنس MIT |
-| Worker path (پلن B) | `github.com/xtls/xray-core` به‌عنوان کتابخانه (SOCKS محلی درون‌پروسه) | MPL-2.0 | اگر کلاینت خودمان به مشکل خورد؛ MPL فقط همان فایل‌ها را copyleft می‌کند |
+| Worker path — **انتخاب‌شده** (پلن A) | کلاینت مینیمال خودمان (VLESS + Trojan) روی `utls` + `gorilla/websocket` | MIT/BSD | کنترل کامل روی Fragment، حجم کم، لایسنس MIT (تصمیم تأییدشده) |
+| Worker path — پلن ب | `github.com/xtls/xray-core` به‌عنوان کتابخانه (SOCKS محلی درون‌پروسه) | MPL-2.0 | فقط اگر کلاینت خودمان به بن‌بست بخورد؛ MPL همان فایل‌ها را copyleft می‌کند |
 | YAML | `gopkg.in/yaml.v3` | MIT/Apache-2.0 | ساده و کافی |
 | JSON (کانفیگ/وضعیت) | `encoding/json` استاندارد | — | بدون وابستگی |
 | UUID/شناسهٔ نصب | `github.com/google/uuid` | BSD-3-Clause | `install_id` ۲۲ کاراکتری از همین تولید می‌شود |
