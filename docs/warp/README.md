@@ -38,6 +38,7 @@
 | [`03-config.md`](03-config.md) + [`warp.config.example.yaml`](warp.config.example.yaml) + [`warp.config.example.json`](warp.config.example.json) + [`warp.config.schema.json`](warp.config.schema.json) | مدل کانفیگ، فیلد `country`/`mode`/`fragment`/`fallback_chain`، اعتبارسنجی |
 | [`04-pseudocode.md`](04-pseudocode.md) | شبه‌کد ثبت‌نام (WG و MASQUE)، انتخاب endpoint، handshake، سوئیچ خودکار، WARP-in-WARP، سهمیه، لاگ |
 | [`05-test-plan.md`](05-test-plan.md) | تست‌های واحد/یکپارچه/سناریو (UDP باز، UDP مسدود، DNS آلوده، افت بسته، 429) |
+| [`07-android-ui.md`](07-android-ui.md) | **ادغام در رابط اندروید**: پروتکل سوم در همان دیالوگ، تبدیل محل انتخاب سرور به محل انتخاب کشور WARP، رشته‌ها/prefs/چک‌لیست فایل‌ها |
 | [`06-roadmap.md`](06-roadmap.md) | تحویل مرحله‌به‌مرحلهٔ ماژول‌ها، ادغام در اپ اندروید (فایل‌های دقیق)، CI، ریسک‌ها |
 | [`warp-endpoints.example.json`](warp-endpoints.example.json) | قالب دایرکتوری endpoint (نمونه، مقادیر باید با اسکن تأیید شوند) |
 

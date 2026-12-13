@@ -32,6 +32,15 @@ const Version = 1
 // CountryAuto asks for the closest healthy endpoint instead of a specific one.
 const CountryAuto = "auto"
 
+// DefaultDirectoryURLs are the mirrors the Android app already uses for its
+// server lists: one blocked host must not break the picker.
+var DefaultDirectoryURLs = []string{
+	"https://raw.githubusercontent.com/Banafshex/Banafsh-sstp/main/warp_endpoints.json",
+	"https://cdn.jsdelivr.net/gh/Banafshex/Banafsh-sstp@main/warp_endpoints.json",
+	"https://testingcf.jsdelivr.net/gh/Banafshex/Banafsh-sstp@main/warp_endpoints.json",
+	"https://api.github.com/repos/Banafshex/Banafsh-sstp/contents/warp_endpoints.json",
+}
+
 // QuicOverhead is the room a CONNECT-IP capsule needs around one tunnel packet
 // inside a QUIC datagram: a 20 byte connection ID (WARP edges need long IDs),
 // up to 4 bytes of packet number, the 16 byte AEAD tag and ~5 bytes of capsule
@@ -129,7 +138,11 @@ type Masque struct {
 
 type Endpoints struct {
 	Source            string   `json:"source,omitempty"`
+	// DirectoryURL is the single-host form kept for older configs. DirectoryURLs
+	// is the one that matters in Iran: raw.githubusercontent.com is a usual
+	// casualty of filtering while jsDelivr mirrors of the same file still open.
 	DirectoryURL      string   `json:"directory_url,omitempty"`
+	DirectoryURLs     []string `json:"directory_urls,omitempty"`
 	DirectoryTTLHours int      `json:"directory_ttl_hours,omitempty"`
 	Manual            []string `json:"manual,omitempty"`
 	Ports             []int    `json:"ports,omitempty"`
@@ -389,8 +402,8 @@ func (c *File) applyDefaults() {
 	if e.Source == "" {
 		e.Source = "auto"
 	}
-	if e.DirectoryURL == "" {
-		e.DirectoryURL = "https://raw.githubusercontent.com/Banafshex/Banafsh-sstp/main/warp_endpoints.json"
+	if len(e.DirectoryURLs) == 0 && e.DirectoryURL == "" {
+		e.DirectoryURLs = append([]string(nil), DefaultDirectoryURLs...)
 	}
 	if e.DirectoryTTLHours == 0 {
 		e.DirectoryTTLHours = 24
@@ -578,6 +591,26 @@ func (c *File) Normalize() {
 	}
 	c.Endpoints.Ports = ports
 
+	// One list is authoritative; the single URL stays supported as shorthand.
+	urls := make([]string, 0, len(c.Endpoints.DirectoryURLs)+1)
+	seenURL := make(map[string]bool, len(c.Endpoints.DirectoryURLs)+1)
+	if c.Endpoints.DirectoryURL != "" {
+		urls = append(urls, c.Endpoints.DirectoryURL)
+		seenURL[c.Endpoints.DirectoryURL] = true
+	}
+	for _, u := range c.Endpoints.DirectoryURLs {
+		if seenURL[u] {
+			c.Warnings = append(c.Warnings, fmt.Sprintf("endpoints.directory_urls: duplicate %q ignored", u))
+			continue
+		}
+		seenURL[u] = true
+		urls = append(urls, u)
+	}
+	if len(urls) == 0 {
+		urls = append(urls, DefaultDirectoryURLs...)
+	}
+	c.Endpoints.DirectoryURLs = urls
+
 	if c.Mode == StageWorker && !c.WorkerReady() {
 		c.Warnings = append(c.Warnings, "worker: enabled mode but no instance is configured")
 	}
@@ -687,6 +720,14 @@ func (c *File) Validate() error {
 	}
 	if c.Endpoints.Probe.Mode != "handshake" && c.Endpoints.Probe.Mode != "trace" {
 		p = append(p, fmt.Sprintf("endpoints.probe.mode: %q is not handshake or trace", c.Endpoints.Probe.Mode))
+	}
+	if len(c.Endpoints.DirectoryURLs) > 8 {
+		p = append(p, fmt.Sprintf("endpoints.directory_urls: %d mirrors is more than 8", len(c.Endpoints.DirectoryURLs)))
+	}
+	for _, u := range c.Endpoints.DirectoryURLs {
+		if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+			p = append(p, fmt.Sprintf("endpoints.directory_urls: %q is not an http(s) URL", u))
+		}
 	}
 	if c.Endpoints.OnVerifyFail != "fallback_auto" && c.Endpoints.OnVerifyFail != "fail" {
 		p = append(p, fmt.Sprintf("endpoints.on_verify_fail: %q is not fallback_auto or fail", c.Endpoints.OnVerifyFail))

@@ -77,7 +77,8 @@ fallback_chain:      # ترتیب تلاش در حالت auto
 | فیلد | نوع | پیش‌فرض | توضیح |
 |---|---|---|---|
 | `source` | `auto`\|`directory`\|`manual` | `auto` | `auto` = کش → دایرکتوری → آدرس ثبت‌نام |
-| `directory_url` | string | `.../main/warp_endpoints.json` | به‌روزرسانی از مخزن؛ خالی = بدون شبکه |
+| `directory_urls` | []string | ۴ میرورِ مخزن (raw.githubusercontent، jsDelivr، testingcf، api.github) | به ترتیب امتحان می‌شوند؛ `raw.githubusercontent` در ایران معمولاً بسته است |
+| `directory_url` | string | — | شکل کوتاه قدیمی (یک آدرس)؛ اگر هر دو بیایند، اول این و بعد بقیهٔ `directory_urls` |
 | `directory_ttl_hours` | int | `24` | |
 | `manual` | []`ip:port` | `[]` | دستی |
 | `ports` | []int | `[2408,500,1701,4500]` | ترتیب fallback پورت |
@@ -162,7 +163,7 @@ fallback_chain:      # ترتیب تلاش در حالت auto
 4. هر آیتم `fallback_chain` باید یکتای معتبر باشد. آیتمی که مسیرش غیرفعال است (`worker` بدون `worker.enabled`/نمونهٔ سالم، `awg` بدون بیلد) **از زنجیره حذف می‌شود** و هشدار ثبت می‌شود؛ اگر زنجیره بعد از حذف خالی شود → خطا.
 5. `mtu` بین `1080` و `1420`؛ `mtu` مسیر WARP-in-WARP حداکثر `outer_mtu - 60`.
 6. `masque.initial_packet_size` ≥ `masque.mtu + 45` (۲۰ بایت CID + ۴ بایت packet number + ۱۶ بایت AEAD + ~۵ بایت capsule) وگرنه **خطا**: بستهٔ کامل تونل در یک دیتاگرام QUIC جا نمی‌شود (باگ «تونل باز، داده‌ی بی‌پاسخ»).
-7. `endpoints.ports` نباید خالی باشد؛ حداکثر ۱۶ پورت.
+7. `endpoints.ports` نباید خالی باشد؛ حداکثر ۱۶ پورت. `endpoints.directory_urls` حداکثر ۸ آدرس و هر کدام `http(s)://` (تکرار حذف می‌شود).
 8. `fragment.strategy=awg` نیازمند `enabled: true` و پشتیبانی بیلد (`-tags awg`) است.
 9. ناشناخته‌ها خطا؛ `null` = پیش‌فرض.
 10. هیچ فیلدی از نوع secret نباید در لاگ چاپ شود (تست‌شده در `05-test-plan.md`).

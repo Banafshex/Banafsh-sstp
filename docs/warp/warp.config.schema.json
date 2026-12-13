@@ -334,6 +334,16 @@
         "directory_url": {
           "type": "string"
         },
+        "directory_urls": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "description": "Mirrors of the endpoint directory, tried in order (raw.githubusercontent.com is often blocked while jsDelivr works)."
+        },
         "directory_ttl_hours": {
           "type": "integer",
           "minimum": 0,

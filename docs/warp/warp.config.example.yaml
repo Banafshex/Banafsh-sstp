@@ -71,7 +71,13 @@ endpoints:
   source: auto                    # auto | directory | manual
   # فایل واقعی دایرکتوری در مرحلهٔ F3 ساخته می‌شود؛ تا آن زمان از seed_pools
   # (همان CIDRهای اعلام‌شدهٔ Cloudflare) + endpoint خود پاسخ ثبت‌نام استفاده می‌شود.
-  directory_url: https://raw.githubusercontent.com/Banafshex/Banafsh-sstp/main/warp_endpoints.json
+  # چند میرور، به همان ترتیبی که اپ فعلی برای لیست سرورها استفاده می‌کند:
+  # raw.githubusercontent معمولاً در ایران بسته است، jsDelivr همان فایل را می‌دهد.
+  directory_urls:
+    - https://raw.githubusercontent.com/Banafshex/Banafsh-sstp/main/warp_endpoints.json
+    - https://cdn.jsdelivr.net/gh/Banafshex/Banafsh-sstp@main/warp_endpoints.json
+    - https://testingcf.jsdelivr.net/gh/Banafshex/Banafsh-sstp@main/warp_endpoints.json
+    - https://api.github.com/repos/Banafshex/Banafsh-sstp/contents/warp_endpoints.json
   directory_ttl_hours: 24
   manual: []
   ports: [2408, 500, 1701, 4500]

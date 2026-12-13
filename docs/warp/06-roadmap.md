@@ -23,6 +23,7 @@
 
 ### F4 — برش عمودی اندروید (اولین خروجی کاربر)
 
+- **رابط کاربری طبق `07-android-ui.md`**: عضو سوم `Protocol.WARP` در همان دیالوگ پروتکل؛ همان کارت «سرور» در خانه برای WARP صفحهٔ **کشور خروجی** را باز می‌کند (`WarpCountryActivity` با همان چیدمان‌های موجود)؛ نشان «تأییدشده/نامشخص/تأیید نشد» از trace؛ ردیف «خودکار» همیشه اول
 - `gomobile bind` → `warp-core.aar` در `app/libs`
 - `WarpVpnService` (fd + `protect()`)، `WarpBridge`، `Protocol.WARP`، چیپ کشور، نشان مسیر، صفحهٔ لاگ
 - رشته‌های `values/` و `values-fa/`، آیکن/وضعیت، foreground service

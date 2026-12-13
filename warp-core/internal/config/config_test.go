@@ -185,6 +185,42 @@ func TestAutoCountryWithoutTraceIsValid(t *testing.T) {
 	}
 }
 
+func TestDirectoryMirrors(t *testing.T) {
+	c, err := Parse([]byte(`{"version":1}`))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if len(c.Endpoints.DirectoryURLs) != len(DefaultDirectoryURLs) {
+		t.Fatalf("default mirrors = %v, want %d entries", c.Endpoints.DirectoryURLs, len(DefaultDirectoryURLs))
+	}
+	if !strings.Contains(c.Endpoints.DirectoryURLs[0], "raw.githubusercontent.com") {
+		t.Errorf("first mirror = %q, want the repository raw file", c.Endpoints.DirectoryURLs[0])
+	}
+
+	single, err := Parse([]byte(`{"version":1,"endpoints":{"directory_url":"https://example.org/warp.json"}}`))
+	if err != nil {
+		t.Fatalf("Parse single: %v", err)
+	}
+	if len(single.Endpoints.DirectoryURLs) != 1 || single.Endpoints.DirectoryURLs[0] != "https://example.org/warp.json" {
+		t.Errorf("single directory_url became %v", single.Endpoints.DirectoryURLs)
+	}
+
+	list, err := Parse([]byte(`{"version":1,"endpoints":{"directory_urls":["https://a.example/w.json","https://a.example/w.json"]}}`))
+	if err != nil {
+		t.Fatalf("Parse list: %v", err)
+	}
+	if len(list.Endpoints.DirectoryURLs) != 1 {
+		t.Errorf("mirrors = %v, want one after dedupe", list.Endpoints.DirectoryURLs)
+	}
+	if !hasWarning(list.Warnings, "duplicate") {
+		t.Errorf("no duplicate-mirror warning: %v", list.Warnings)
+	}
+
+	if _, err := Parse([]byte(`{"version":1,"endpoints":{"directory_urls":["ftp://mirror/w.json"]}}`)); err == nil {
+		t.Error("a non-http mirror must be rejected")
+	}
+}
+
 func TestBOMAndWhitespace(t *testing.T) {
 	doc := append([]byte{0xEF, 0xBB, 0xBF}, []byte("\n  {\"version\":1}\n")...)
 	if _, err := Parse(doc); err != nil {
