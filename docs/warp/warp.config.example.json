@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "country": "DE",
+  "mode": "auto",
+  "fallback_chain": ["warpinwarp", "wireguard", "masque_h3", "masque_h2", "worker"],
+  "fragment": {
+    "enabled": true,
+    "strategy": "split",
+    "split": {
+      "at_bytes": 40,
+      "delay_ms": 2,
+      "only_handshake": true,
+      "auto_disable_after": 2
+    },
+    "awg": {
+      "junk_packets": 3,
+      "junk_min": 40,
+      "junk_max": 120
+    },
+    "tls_split_for_worker": true
+  },
+  "identity": {
+    "auto_reregister_on_401": true,
+    "reuse": true
+  },
+  "warp": {
+    "registration": {
+      "api_base": "https://api.cloudflareclient.com",
+      "api_versions": ["v0a5641", "v0a4471", "v0a2158"],
+      "user_agent": "WARP for Android",
+      "client_version": "a-6.38.9-5641",
+      "device_model": "PC",
+      "locale": "en_US",
+      "timeout_ms": 20000,
+      "register_backoff": {"base_ms": 2000, "max_ms": 120000, "jitter": 0.2}
+    },
+    "wg": {
+      "mtu": 1280,
+      "keepalive_s": 25,
+      "handshake_timeout_ms": 3000,
+      "use_ipv6_endpoint": false,
+      "reserved": null
+    },
+    "masque": {
+      "sni": "consumer-masque.cloudflareclient.com",
+      "connect_uri": "https://cloudflareaccess.com",
+      "transport": ["h3", "h2"],
+      "mtu": 1280,
+      "initial_packet_size": 1350,
+      "connection_id_length": 20,
+      "pin_endpoint_key": true,
+      "idle_timeout_s": 60,
+      "allow_anycast_scan": false
+    }
+  },
+  "endpoints": {
+    "source": "auto",
+    "directory_url": "https://raw.githubusercontent.com/Banafshex/Banafsh-sstp/main/warp_endpoints.json",
+    "directory_ttl_hours": 24,
+    "manual": [],
+    "ports": [2408, 500, 1701, 4500],
+    "probe": {"mode": "handshake", "concurrency": 16, "timeout_ms": 2000},
+    "verify_egress": true,
+    "verify_url": "https://www.cloudflare.com/cdn-cgi/trace",
+    "on_verify_fail": "fallback_auto",
+    "cache_ttl_minutes": 360
+  },
+  "engine": {
+    "stage_timeout_ms": {
+      "warpinwarp": 8000,
+      "wireguard": 5000,
+      "masque_h3": 6000,
+      "masque_h2": 8000,
+      "worker": 8000
+    },
+    "stage_attempts": {
+      "warpinwarp": 1,
+      "wireguard": 2,
+      "masque_h3": 1,
+      "masque_h2": 1,
+      "worker": 2
+    },
+    "backoff": {"base_ms": 1000, "factor": 2, "max_ms": 60000, "jitter": 0.2},
+    "max_consecutive_failures": 8,
+    "degraded": {"loss_pct": 20, "window_s": 30, "min_down_kbps": 64, "hold_s": 60}
+  },
+  "worker": {
+    "enabled": false,
+    "instances": [
+      {
+        "url": "wss://example.workers.dev/ws",
+        "protocol": "vless",
+        "uuid": "00000000-0000-0000-0000-000000000000",
+        "path": "/ws",
+        "sni": "example.workers.dev",
+        "daily_requests": 90000
+      }
+    ]
+  },
+  "quota": {
+    "enabled": true,
+    "daily_bytes": 0,
+    "rotate_after_failures": 3,
+    "cooldown_minutes": 30,
+    "signals": ["http_429", "ws_close_1015", "throughput_floor", "trace_verify_fail"]
+  },
+  "dns": {
+    "mode": "through_tunnel",
+    "servers": ["1.1.1.1", "1.0.0.1"],
+    "bootstrap": ["1.1.1.1", "9.9.9.9"]
+  },
+  "routing": {
+    "bypass_iran": true,
+    "bypass_private": true,
+    "bypass_endpoint_ips": true,
+    "excluded_apps": []
+  },
+  "log": {
+    "level": "info",
+    "file": "",
+    "max_files": 5,
+    "max_size_mb": 1,
+    "redact": true,
+    "console": false
+  }
+}

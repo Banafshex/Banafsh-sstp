@@ -1,0 +1,127 @@
+<div dir="rtl">
+
+# ۰۶ — نقشهٔ راه تحویل و ادغام
+
+## ۱. ترتیب تحویل ماژول‌ها
+
+هر مرحله **قابل اجرا، قابل تست و قابل بازبینی** است؛ مرحلهٔ بعد بدون سبز شدن معیار پذیرش مرحلهٔ قبل شروع نمی‌شود.
+
+### F2 — اسکلت + هویت + ثبت‌نام (بدون تونل)
+
+- `warp-core/go.mod`, `cmd/banafsh-warp`, `internal/{config,identity,register,logx}`
+- دستورها: `register`, `status`, `config compile|check`
+- ذخیرهٔ `identity.json` (0600)، `reserved` از `client_id`، لیست نسخه‌های API
+- **پذیرش:** U3–U7، I9، I10؛ اجرای واقعی `register` و دیدن `id/token/peer` در `status`
+
+### F3 — WireGuard + انتخاب کشور + لاگ
+
+- `internal/{endpoints,route/wireguard,datapath,engine}`
+- TUN لینوکس + inbound SOCKS5 (برای تست بدون روت)، `probe` دو سطحی، trace
+- `engine` با زنجیرهٔ تک‌مرحله‌ای (`wireguard` فقط) و backoff
+- **پذیرش:** I1, I3, I7, I15, I17؛ اتصال واقعی + `warp=on` در trace؛ `country: DE` با گزارش `تأییدشده/تأییدنشده`
+
+### F4 — MASQUE (H3 + H2) + سوئیچ خودکار
+
+- `internal/route/masque` روی `connect-ip-go` + `quic-go`؛ enroll دو مرحله‌ای
+- افزودن `masque_h3`/`masque_h2` به زنجیره و `ErrUDPBlocked` برای پرش سریع
+- **پذیرش:** I2, I4, U21, U22 + اتصال واقعی هر دو ترانسپورت
+
+### F5 — WARP-in-WARP + Fragment + سهمیه
+
+- `route/warpinwarp` (bind روی netstack بیرونی)، `wgobfs` (split/awg)، `quota`
+- **پذیرش:** I8, I11, I12, I13
+
+### F6 — مسیر Worker
+
+- `internal/route/worker` (VLESS/Trojan، WS، uTLS، splitConn)، چرخش نمونه‌ها
+- **پذیرش:** I5, U15, U16 + اتصال به Worker خودتان
+
+### F7 — ادغام اندروید + بستهٔ ویندوز
+
+- AAR با gomobile، `WarpVpnService`، `WarpBridge`، UI کشور/مسیر/لاگ، APK
+- بستهٔ ویندوز (حالت پروکسی پیش‌فرض، حالت TUN اختیاری)
+- **پذیرش:** چک‌لیست دستی `05-test-plan.md` §۶ + بدون رگرسیون SSTP/L2TP
+
+## ۲. ادغام در اپ اندروید — فایل‌های دقیق
+
+| فایل | تغییر |
+|---|---|
+| `app/libs/warp-core.aar` | خروجی `gomobile bind` (آرتیفکت CI) |
+| `app/build.gradle` | `implementation files('libs/warp-core.aar')` (بدون هیچ وابستگی GPL) |
+| `app/src/main/java/kittoku/osc/warp/WarpController.kt` | پوشش Kotlin روی AAR: تبدیل JSON، ترد پس‌زمینه، نگاشت callback → prefs |
+| `app/src/main/java/kittoku/osc/service/WarpVpnService.kt` | `VpnService` جدید: `establish()` → fd → `Controller.Start`، foreground + notification، `protect` |
+| `app/src/main/java/kittoku/osc/WarpBridge.kt` | مثل `L2tpBridge`: پرچم `banafsh_ui.warp_active`، `HOME_STATUS`، بازاتصال بعد از تغییر شبکه، فایل لاگ |
+| `app/src/main/java/kittoku/osc/Protocol.kt` | `Engine.WARP` + `Protocol.WARP("warp", …, "warp", R.string.bs_protocol_warp, …)`؛ شاخه‌های `ProtocolSwitch.{running,stop,start}` و `clearActive` |
+| `app/src/main/java/kittoku/osc/activity/ServerLists.kt` | `when (protocol)` → برای WARP لیست سرور نداریم؛ به‌جای آن `warp_endpoints.json` از همان **میرورهای موجود** (`raw.githubusercontent`, jsdelivr, api.github) خوانده می‌شود |
+| `app/src/main/java/kittoku/osc/activity/MainActivity.kt` + `fragment/HomeFragment.kt` | چیپ انتخاب کشور، نشان مسیر (`WG/MASQUE/WARP-in-WARP/Worker`)، وضعیت `تأییدشده` |
+| `app/src/main/java/kittoku/osc/activity/WarpLogActivity.kt` (جدید) | نمایش ۲۰۰ خط آخر لاگ با `logx.Tail` (بدون خواندن فایل در هر فریم) |
+| `app/src/main/AndroidManifest.xml` | `<service …WarpVpnService android:permission="android.permission.BIND_VPN_SERVICE" android:foregroundServiceType="specialUse">` + `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" …>` |
+| `app/src/main/res/values/warp_strings.xml` + `values-fa/warp_strings.xml` | رشته‌های جدید به هر دو زبان (نام‌گذاری `bs_…` مطابق بقیه) |
+| `app/src/main/res/xml/*` | در صورت نیاز، تنظیمات WARP در صفحهٔ Settings (کشور پیش‌فرض، fragment، حالت) |
+
+نکات ادغام:
+
+1. **`protect()` اجباری است** — `Controller.NewController(dataDir, protector, listener)`؛ بدون آن، سوکت‌های UDP داخل تونل می‌افتند و اتصال برقرار نمی‌شود.
+2. مسیرهای ایران با همان `IranRanges` (روی `Builder.excludeRoute` برای API 33+، وگرنه فهرست مکمل) و برنامه‌های مستثنی با `addDisallowedApplication`.
+3. `Builder.addAddress("172.16.0.2/32")` + `addDnsServer("1.1.1.1")` + `setMtu(1280)`.
+4. اگر `establish()` شیء `null` برگرداند (کاربر اجازه نداده)، وضعیت باید `disconnected` با پیام روشن شود، نه گیر کردن در «connecting».
+5. پس از هر قطع شبکه (`NetworkObserver` موجود) `WarpBridge` یک تلاش کامل زنجیره می‌دهد.
+6. هیچ کد GPL وارد اپ نمی‌شود؛ `THIRD_PARTY_NOTICES.md` (MIT/Apache/BSD + usque) اضافه شود.
+
+## ۳. CI و ساخت
+
+| ورک‌فلو | نقش |
+|---|---|
+| `warp-core-unit.yml` | vet/lint/unit روی سه GOOS |
+| `warp-core-integration.yml` | netns + nftables + netem (روی رانر اوبونتو با `sudo`) |
+| `warp-android-aar.yml` | Go + NDK + `gomobile bind` → آرتیفکت `warp-core.aar` |
+| `build-apk.yml` (موجود) | قبل از `./gradlew assembleDebug` آرتیفکت AAR را دانلود و در `app/libs` بگذارد |
+
+نکتهٔ سندباکس: در محیط توسعهٔ فعلی نه Go هست نه Android SDK و دسترسی به `proxy.golang.org` وجود ندارد؛ پس کد مرحلهٔ ۲ **اینجا کامپایل نمی‌شود** و اعتبارسنجی واقعی در همین ورک‌فلوها انجام می‌شود. اسناد/کانفیگ/schema این مرحله همین‌جا اعتبارسنجی شده‌اند (JSON Schema + YAML).
+
+## ۴. ریسک‌ها و پاسخ
+
+| ریسک | احتمال | اثر | پاسخ |
+|---|---|---|---|
+| API ثبت‌نام کلادفلر عوض شود | بالا (تجربهٔ v0a2158→v0a5641) | اتصال کامل بخوابد | لیست نسخه در کانفیگ + به‌روزرسانی از راه دور + تست قراردادی با fixture |
+| WARP در ایران اصلاً کار نکند (UDP بسته / IP بلاک) | متوسط | مسیر WG/H3 بی‌فایده | MASQUE روی TCP 443 + مسیر Worker + پیام روشن به کاربر |
+| مسدود بودن `*.workers.dev` | متوسط | مسیر Worker از کار بیفتد | پشتیبانی از دامنهٔ سفارشی روی Worker + امکان تنظیم SNI |
+| کشور خروج با خواستهٔ کاربر نخواند | بالا | نارضایتی | تأیید با trace + نمایش صریح «تأییدنشده» + `on_verify_fail` |
+| MASQUE فقط با edge ثبت‌شده کار کند | بالا | «انتخاب کشور» برای MASQUE بی‌معنا | مستندسازی + گزینهٔ ثبت‌نام دوباره + حالت آزمایشی anycast |
+| Fragment سمت سرور تحمل نشود | متوسط | handshake شکست بخورد | بادجه + `auto_disable_after` + پیش‌فرض `split` با امکان `off` |
+| `wintun.dll` (GPL-2.0) روی ویندوز | قطعی | مسئلهٔ لایسنس توزیع | پیش‌فرض ویندوز: حالت پروکسی بدون درایور؛ TUN فقط با نصب جدا |
+| حجم AAR/APK | متوسط | نصب سنگین‌تر | `-s -w`، دو ABI، حذف کد مرده (`worker` و `awg` در بیلدهای جدا) |
+| مصرف باتری/keepalive | کم | شکایت کاربر | keepalive ۲۵s، idle timeout، اندازه‌گیری در F7 |
+| شرایط استفادهٔ Cloudflare (ثبت‌نام خودکار) | متوسط | ریسک حقوقی/مسدودی | تذکر در UI/README، بدون ادعای رسمی بودن، بدون فروش سرویس |
+
+## ۵. تصمیم‌های باز (نیازمند نظر شما)
+
+1. **مسیر Worker، پلن A یا B؟** A = کلاینت مینیمال خودمان (MIT، سبک، کنترل کامل روی fragment) با ریسک باگ‌های پروتکل؛ B = `xray-core` (MPL-2.0، بالغ، حجیم‌تر).
+2. **اولویت پلتفرم:** اول اندروید (چون اپ و کاربران آنجا هستند) یا اول دسکتاپ (چون تست و اشکال‌زدایی ساده‌تر است)؟ پیشنهاد من: هسته + CLI (F2–F6) بعد AAR (F7) — کاربر نهایی دیرتر ولی با ریسک کمتر.
+3. **معنای «کشور» در UI:** «تأییدشده با trace» (پیشنهاد ما) یا فقط برچسب دایرکتوری بدون تأیید (سریع‌تر، ولی می‌تواند دروغ باشد).
+4. **`fragment` پیش‌فرض روشن یا خاموش؟** پیشنهاد: `enabled: true` ولی `strategy: split` با `auto_disable_after: 2` — چون در ایران احتمالاً لازم است، ولی نباید اتصال را خراب کند.
+
+## ۶. آنچه در مرحلهٔ ۲ ساخته می‌شود (اگر تأیید کنید)
+
+```
+warp-core/
+├── go.mod
+├── cmd/banafsh-warp/main.go          # register | status | scan | config | run
+├── mobile/controller.go              # سطح gomobile (Start/Stop/Status/SetCountry/Scan)
+├── internal/config/                  # load, validate, schema
+├── internal/identity/                # curve25519 + p256 + store (0600)
+├── internal/register/                # /reg, enroll، نسخه‌های API، خطاها
+├── internal/endpoints/               # directory, health, trace, score
+├── internal/engine/                  # state machine + backoff + status
+├── internal/route/{wireguard,masque,warpinwarp,worker}
+├── internal/route/wgobfs/            # split.go, junk.go
+├── internal/datapath/                # tun, netstack, socks
+├── internal/quota/
+├── internal/logx/
+├── internal/ipc/
+└── testdata/                         # fixture پاسخ‌های API (بدون توکن واقعی)
+```
+
+هر مرحله در یک کامیت مستقل روی شاخهٔ جاری، با پیام `warp: <stage> <module>`، تا بازبینی ساده باشد.
+
+</div>

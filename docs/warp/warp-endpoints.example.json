@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "sample": true,
+  "note": "این فایل فقط قالب است. مقادیر country/colo/loc/score ساختگی‌اند و هیچ ادعای صحتی ندارند. دایرکتوری واقعی فقط از خروجی banafsh-warp scan (که با cdn-cgi/trace تأیید می‌شود) ساخته شود.",
+  "generated_at": "2026-01-01T00:00:00Z",
+  "generator": "banafsh-warp/0.1.0 scan",
+  "seed_pools": [
+    {"cidr": "162.159.193.0/24", "purpose": "wireguard", "source": "cloudflare-one-docs"},
+    {"cidr": "162.159.192.0/24", "purpose": "wireguard", "source": "cloudflare-consumer-warp"},
+    {"cidr": "188.114.96.0/22", "purpose": "wireguard", "source": "community-observed"},
+    {"cidr": "162.159.197.0/24", "purpose": "masque", "source": "cloudflare-one-docs"},
+    {"cidr": "162.159.198.0/24", "purpose": "masque", "source": "community-observed-enrollment"}
+  ],
+  "ports": {
+    "wireguard": [2408, 500, 1701, 4500],
+    "masque": [443, 500, 1701, 4500, 4443, 8443, 8095]
+  },
+  "entries": [
+    {
+      "ip": "198.51.100.10",
+      "port": 2408,
+      "proto": "wireguard",
+      "country": "NL",
+      "colo": "AMS",
+      "loc": "NL",
+      "rtt_ms": 48,
+      "loss_pct": 0,
+      "score": 0.92,
+      "verified_at": null,
+      "verified_by": "trace",
+      "sample": true
+    },
+    {
+      "ip": "198.51.100.11",
+      "port": 500,
+      "proto": "wireguard",
+      "country": "DE",
+      "colo": "FRA",
+      "loc": "DE",
+      "rtt_ms": 55,
+      "loss_pct": 1,
+      "score": 0.88,
+      "verified_at": null,
+      "verified_by": "trace",
+      "sample": true
+    },
+    {
+      "ip": "203.0.113.7",
+      "port": 443,
+      "proto": "masque",
+      "country": "AE",
+      "colo": "DXB",
+      "loc": "AE",
+      "rtt_ms": 31,
+      "loss_pct": 0,
+      "score": 0.95,
+      "verified_at": null,
+      "verified_by": "trace",
+      "sample": true
+    }
+  ],
+  "country_index": {
+    "NL": ["198.51.100.10:2408"],
+    "DE": ["198.51.100.11:500"],
+    "AE": ["203.0.113.7:443"]
+  },
+  "blocked_colos": ["DME", "LED", "KJA"],
+  "notes": {
+    "score": "0..1 = ترکیب وزن‌دار rtt، loss و تعداد تأیید موفق",
+    "blocked_colos": "coloهایی که به‌دلیل فیلتر شناخته‌شده در زمان اسکن رد می‌شوند؛ از کانفیگ قابل تغییر است",
+    "ttl": "هر entry با expires_at منقضی می‌شود؛ پیش‌فرض ۳۶۰ دقیقه"
+  }
+}
