@@ -4,15 +4,15 @@
 
 ## ۱. تصویر کلی
 
-سه لایه داریم: **رابط کاربری (Kotlin موجود)**، **هستهٔ قابل‌حمل (Go)** و **مسیرهای خروج** (WireGuard / MASQUE / Worker). هسته در اندروید به‌صورت in-process از طریق gomobile صدا زده می‌شود و در دسکتاپ به‌صورت یک CLI با همان کانفیگ.
+سه لایه داریم: **رابط کاربری (Kotlin، اندروید)**، **هستهٔ Go** و **مسیرهای خروج** (WireGuard / MASQUE / Worker). هستهٔ Go فقط به‌صورت in-process از طریق `gomobile`/`AAR` داخل اپ اندروید اجرا می‌شود؛ محصول تک‌پلتفرمی است.
 
 ```mermaid
 flowchart TB
-    subgraph UI["لایهٔ رابط — Kotlin / CLI"]
+    subgraph UI["لایهٔ رابط — Kotlin (Android)"]
         direction TB
         A1["Country picker<br/>mode / fragment"]
         A2["Route badge + local log<br/>WG | MASQUE | WARP-in-WARP | Worker"]
-        A3["VpnService (fd)<br/>یا TUN دسکتاپ / SOCKS5"]
+        A3["VpnService<br/>fd + protect()"]
     end
 
     subgraph CORE["warp-core (Go) — یک پیاده‌سازی"]
@@ -74,12 +74,11 @@ flowchart TB
 | `internal/route/wireguard` | ساخت device، bind، MTU، reserved، تشخیص handshake | `Candidate`, `Identity` | `Session` (net.Conn/stack) | سیاست fallback |
 | `internal/route/masque` | TLS pinning، QUIC/H2، CONNECT-IP، capsule framing | `Device` (MASQUE) | `IpConn` | سیاست fallback |
 | `internal/route/warpinwarp` | روت بیرونی + bind داخلی روی netstack بیرونی | دو `Candidate` | `Session` | — |
-| `internal/route/worker` | VLESS/Trojan + WS + uTLS + fragment | `WorkerConfig` | `net.Dialer`/SOCKS | — |
+| `internal/route/worker` | VLESS/Trojan + WS + uTLS + fragment | `WorkerConfig` | `net.Conn` داخل تونل | — |
 | `internal/route/wgobfs` | شکستن دیتاگرام handshake، padding، junk | bind | bind | رمزنگاری |
-| `internal/datapath` | TUN fd، netstack، SOCKS5/HTTP inbound، `protect()` اندروید | fd یا پورت | `io` مسیر بسته | پروتکل |
+| `internal/datapath` | TUN fd اندروید، netstack، `protect()` | fd | `io` مسیر بسته | پروتکل |
 | `internal/quota` | شمارنده روزانه per-endpoint/worker، سیگنال‌ها، چرخش | رویدادها | تصمیم چرخش | شبکه |
 | `internal/logx` | لاگ JSONL محلی، rotate، redaction | رویدادها | فایل + استریم UI | ارسال به سرور |
-| `internal/ipc` | پل CLI↔GUI (unix socket / localhost+token) | JSON-RPC | — | — |
 | `mobile/` | سطح gomobile: `Start(fd, mtu, cfg)`, `Stop`, `Status`, `Protector` | — | — | — |
 
 ## ۳. مسیر بسته (packet flow)
@@ -91,7 +90,7 @@ flowchart TB
 ```
 هیچ netstackی در مسیر نیست؛ `wireguard-go` مستقیم روی fd کار می‌کند. سوکت‌های خروجی هسته باید با `VpnService.protect(fd)` محافظت شوند تا حلقهٔ مسیریابی نسازیم (بند ۶).
 
-**ب) MASQUE، اندروید/دسکتاپ:**
+**ب) MASQUE، اندروید:**
 
 ```
 برنامه‌ها → TUN → gVisor netstack → CONNECT-IP stream (QUIC یا H2/TCP443) → WARP
@@ -189,25 +188,26 @@ func (c *Controller) Scan(limit int) string // JSON: نتایج اسکن
 - `Protocol.kt` — افزودن `WARP("warp", Engine.WARP, "warp", …)`؛ `ProtocolSwitch` یک شاخهٔ جدید می‌گیرد (کامپایلر به‌خاطر `when` غیرجامع راهنمایی می‌کند).
 - UI — انتخاب کشور در همان صفحهٔ خانه (چیپ کشور + مسیر فعال روی دکمهٔ اتصال)، و صفحهٔ «لاگ محلی».
 
-## ۷. دسکتاپ (لینوکس/ویندوز)
+## ۷. ابزار توسعه (فقط برای CI/دِو)
+
+محصول فقط اندروید است، اما برای تست منطق بدون گوشی، یک `cmd/devtool` کوچک در همان ماژول هست که **منتشر نمی‌شود**:
 
 ```
-banafsh-warp register --country DE
-banafsh-warp run -c warp.yaml            # TUN (نیازمند root/Admin)
-banafsh-warp run -c warp.yaml --proxy socks5://127.0.0.1:1080   # بدون دسترسی ویژه
-banafsh-warp scan --country DE --ports 2408,500 --limit 64
-banafsh-warp status --json
+go run ./cmd/devtool config check -f warp.json     # اعتبارسنجی کانفیگ
+go run ./cmd/devtool register -data ./dev-data     # ثبت‌نام واقعی + نوشتن identity.json
+go run ./cmd/devtool status -data ./dev-data       # وضعیت دستگاه/توکن
 ```
 
-- لینوکس: TUN کرنل (نیازمند `CAP_NET_ADMIN`) یا حالت SOCKS5 بدون روت؛ DNS با `resolv.conf`/`systemd-resolved` یا `tun` DNS.
-- ویندوز: TUN با `wintun.dll` (لایسنس GPL-2.0 — به‌صورت فایل جداگانه کنار برنامه، نصب توسط کاربر)؛ حالت پیش‌فرض بدون Admin: SOCKS5/HTTP proxy. جزئیات لایسنس در `02-libraries.md`.
-- IPC: روی لینوکس Unix socket، روی ویندوز `127.0.0.1` + توکن تصادفی؛ برای GUI آینده.
+- این ابزار روی هاست (لینوکسِ CI) اجرا می‌شود، نه روی گوشی، و هیچ TUN یا پروکسی‌ای نمی‌سازد.
+- هر چیزی که به TUN/protect مربوط است فقط در AAR و `WarpVpnService` تست می‌شود.
+- اگر بعداً دسکتاپ لازم شد، همین هسته بدون تغییر منطق قابل بسته‌بندی است؛ اما الان در دامنه نیست (و `wintun.dll` با لایسنس GPL-2.0 هم از مخزن حذف شد).
 
 ## ۸. تصمیم‌های آگاهانه‌ای که ممکن است سؤال‌برانگیز باشند
 
 1. **هستهٔ Go جدا از اپ Kotlin.** چون MASQUE در اکوسیستم Kotlin/Android عملاً کتابخانهٔ بالغ ندارد (Cronet قابلیت CONNECT-IP ندارد). یک هسته، دو پلتفرم، یک مجموعه تست.
 2. **`wireguard-go` به‌جای `boringtun`.** boringtun کتابخانهٔ رمزنگاری است نه کلاینت کامل (TUN/netstack ندارد) و برای «کلاینت کامل» باید همهٔ لایهٔ داده را خودمان بنویسیم. (`boringtun` در `02-libraries.md` به‌عنوان گزینهٔ جایگزین بررسی شده است.)
 3. **هیچ ارسال telemetry.** لاگ فقط محلی است؛ فیلدهای حساس (کلید، توکن، UUID) همیشه redact می‌شوند.
-4. **`country` یک «ترجیح» است، نه تضمین** — و در UI هم همین‌طور نمایش داده می‌شود (مثلاً «DE · تأییدشده» در برابر «DE · تأییدنشده»).
+4. **`country` یک «ترجیح» است، نه تضمین** — و در UI هم همین‌طور نمایش داده می‌شود (مثلاً «DE · تأییدشده» در برابر «نامشخص»).
+5. **بدون WARP-in-WARP به‌عنوان پیش‌فرض در اولین نسخه:** F4 فقط WireGuard + انتخاب کشور + لاگ است تا کاربر سریع به یک APK کارا برسد.
 
 </div>

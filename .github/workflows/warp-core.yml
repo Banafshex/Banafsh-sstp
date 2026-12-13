@@ -1,0 +1,88 @@
+name: warp-core
+
+# Unit tests for the Go core that feeds the Android WARP engine (AAR).
+# The network-dependent parts (real WARP, MASQUE) are not tested here; see
+# docs/warp/05-test-plan.md for the integration matrix that runs in netns.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'warp-core/**'
+      - 'docs/warp/**'
+      - '.github/workflows/warp-core.yml'
+  pull_request:
+    paths:
+      - 'warp-core/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: warp-core
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [linux, windows, darwin]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: false
+
+      - name: Build
+        env:
+          GOOS: ${{ matrix.goos }}
+        run: go build ./...
+
+      - name: Vet
+        env:
+          GOOS: ${{ matrix.goos }}
+        run: go vet ./...
+
+      - name: Test
+        env:
+          GOOS: ${{ matrix.goos }}
+        run: go test ./...
+
+  android-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: warp-core
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+
+      # The engine is compiled twice: for the host (tests) and for Android
+      # (gomobile). A package that only builds on the host is a bug that would
+      # surface days later in the AAR, so cross-compile on every change.
+      - name: Cross-compile for Android
+        env:
+          GOOS: android
+          GOARCH: arm64
+          CGO_ENABLED: '0'
+        run: go build ./...
+
+  format:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: warp-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+
+      # Informational only: the code is written by hand in some environments,
+      # and a formatting diff must not hide a failing test.
+      - name: gofmt report
+        run: |
+          echo "not gofmt-clean:" 
+          gofmt -l . || true

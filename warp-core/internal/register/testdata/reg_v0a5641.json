@@ -1,0 +1,43 @@
+{
+  "id": "7c3a4e5e-1111-4222-8333-944455556666",
+  "type": "a",
+  "name": "",
+  "key": "ZHVtbXktcHVibGljLWtleS1mb3ItdGVzdHMtMDAwMDA=",
+  "account": {
+    "id": "1111222233334444",
+    "license": "LICENSE-KEY-FOR-TESTS",
+    "warp_plus": false,
+    "account_type": "free"
+  },
+  "config": {
+    "client_id": "AQID",
+    "peers": [
+      {
+        "public_key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
+        "endpoint": {
+          "v4": "162.159.193.5:0",
+          "v6": "[2606:4700:100::a29f:c005]:0",
+          "host": "engage.cloudflareclient.com:2408",
+          "ports": [2408, 500, 1701, 4500]
+        }
+      }
+    ],
+    "interface": {
+      "addresses": {
+        "v4": "172.16.0.2",
+        "v6": "2606:4700:110:8a1d:1111:2222:3333:4444"
+      }
+    },
+    "services": {"http_proxy": "172.16.0.1:2480"}
+  },
+  "token": "eyJ0ZXN0IjoidG9rZW4tZm9yLXVuaXQtdGVzdHMifQ==",
+  "warp_enabled": true,
+  "waitlist_enabled": false,
+  "created": "2026-12-13T10:00:00.000Z",
+  "updated": "2026-12-13T10:00:00.000Z",
+  "tos": "2026-01-01T00:00:00.000Z",
+  "place": 0,
+  "locale": "en_US",
+  "enabled": true,
+  "install_id": "abcdefghijklmnopqrstuv"
+}

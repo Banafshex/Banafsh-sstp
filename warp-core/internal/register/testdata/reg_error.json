@@ -1,0 +1,9 @@
+{
+  "success": false,
+  "errors": [
+    {
+      "code": "InvalidPublicKey",
+      "message": "The public key is invalid"
+    }
+  ]
+}

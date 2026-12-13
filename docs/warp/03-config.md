@@ -8,7 +8,7 @@
 - `warp.config.schema.json` (JSON Schema 2020-12) مرجع اعتبارسنجی است؛ `internal/config/validate.go` همان قواعد را **دستی** هم بررسی می‌کند (برای پیام خطای فارسی/انگلیسی و پیام‌های دقیق‌تر).
 - هر فیلد ناشناخته = خطا (strict)، تا غلط تایپی بی‌صدا نادیده نماند.
 - فیلدهای خالی/`null` = «پیش‌فرض».
-- در اندروید، همین JSON در `SharedPreferences` (کلید `warp_config_json`) نگه داشته می‌شود؛ فایل جدا لازم نیست. در دسکتاپ: `~/.config/banafsh-warp/config.json` (لینوکس) و `%APPDATA%\BanafshWarp\config.json` (ویندوز).
+- در اندروید، همین JSON در `SharedPreferences` (کلید `warp_config_json`) نگه داشته می‌شود؛ برای اشکال‌زدایی می‌توان آن را به `<filesDir>/warp.json` هم نوشت. مسیر دادهٔ خودِ هسته از `Controller.NewController(dataDir, …)` می‌آید.
 
 ## ۲. فیلدهایی که خواسته شده بود
 
@@ -152,14 +152,14 @@ fallback_chain:      # ترتیب تلاش در حالت auto
 | `file` | string | `<data_dir>/logs/warp.log` | |
 | `max_files` / `max_size_mb` | int | `5` / `1` | |
 | `redact` | bool | `true` | کلید/توکن/UUID هرگز نوشته نشوند |
-| `console` | bool | `false` | دسکتاپ |
+| `console` | bool | `false` | فقط ابزار دِو/CI (`logcat` جایش را نمی‌گیرد) |
 
 ## ۴. قواعد اعتبارسنجی (خلاصه)
 
 1. `version` باید `1` باشد.
 2. `country` = `auto` یا دقیقاً دو حرف بزرگ موجود در دایرکتوری.
 3. `mode` ∈ مجموعهٔ مجاز؛ اگر `mode` ≠ `auto` باشد و مسیرش در `warp` غیرفعال باشد (مثلاً `worker` بدون `worker.enabled`) → خطای صریح.
-4. هر آیتم `fallback_chain` باید یکتای معتبر باشد؛ `worker` فقط اگر `worker.enabled` و حداقل یک نمونهٔ سالم.
+4. هر آیتم `fallback_chain` باید یکتای معتبر باشد. آیتمی که مسیرش غیرفعال است (`worker` بدون `worker.enabled`/نمونهٔ سالم، `awg` بدون بیلد) **از زنجیره حذف می‌شود** و هشدار ثبت می‌شود؛ اگر زنجیره بعد از حذف خالی شود → خطا.
 5. `mtu` بین `1080` و `1420`؛ `mtu` مسیر WARP-in-WARP حداکثر `outer_mtu - 60`.
 6. `masque.initial_packet_size` ≥ `masque.mtu + 71` (سرآمد QUIC) وگرنه هشدار «بسته‌های بزرگ در تونل دور ریخته می‌شوند».
 7. `endpoints.ports` نباید خالی باشد؛ حداکثر ۱۶ پورت.
