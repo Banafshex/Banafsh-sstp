@@ -130,7 +130,7 @@ class ServerListActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.bs_servers_title)
 
-        WindowCompat.getInsetsController(window, toolbar).isAppearanceLightStatusBars = true
+        WindowCompat.getInsetsController(window, toolbar).isAppearanceLightStatusBars = false
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.body)) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -529,8 +529,9 @@ class ServerListActivity : AppCompatActivity() {
                 .thenBy { if (results[it] > 0) results[it].toDouble() else -shareOf(servers[it]) }
         )
 
-        val purple = getColor(R.color.banafsh_purple)
-        val greyButton = 0xFFC9C2DD.toInt()
+        val purple = getColor(R.color.bs_accent)
+        val onAccent = getColor(R.color.bs_on_accent)
+        val greyButton = 0xFF33415F.toInt()
 
         val shown = if (showAll || order.size <= ROWS_LIMIT) order else order.take(ROWS_LIMIT)
         val showPort = ProtocolSwitch.get(this) == Protocol.SSTP
@@ -551,7 +552,8 @@ class ServerListActivity : AppCompatActivity() {
             if (isCurrent) {
                 row.background = getDrawable(R.drawable.bg_server_card_current)
                 tvCurrent.setText(R.string.bs_current_server)
-                tvCurrent.background = pill(0xFF8B5CF6.toInt())
+                tvCurrent.background = pill(getColor(R.color.bs_accent))
+                tvCurrent.setTextColor(onAccent)
                 tvCurrent.visibility = View.VISIBLE
             }
 
@@ -597,6 +599,7 @@ class ServerListActivity : AppCompatActivity() {
             val pillDot = row.findViewById<View>(R.id.dotState)
             val pillText = row.findViewById<TextView>(R.id.tvPing)
             val button = row.findViewById<MaterialButton>(R.id.btnConnect)
+            button.setTextColor(onAccent)
 
             when {
                 vpnOn -> {

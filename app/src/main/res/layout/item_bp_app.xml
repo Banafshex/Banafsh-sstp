@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="60dp"
     android:background="?attr/selectableItemBackground"
@@ -30,7 +31,8 @@
         android:layout_marginEnd="8dp"
         android:alpha="0.6"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_bp_lock" />
+        android:src="@drawable/ic_bp_lock"
+        app:tint="@color/bs_ink_mute" />
 
     <CheckBox
         android:id="@+id/cbSelect"

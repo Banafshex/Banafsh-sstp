@@ -3,6 +3,7 @@
     <string name="bs_brand_vpn" translatable="false">VPN</string>
     <string name="bs_speed_down">Download</string>
     <string name="bs_speed_up">Upload</string>
+    <string name="bs_speed_panel_title">Traffic</string>
     <string name="bs_service_label">Service</string>
     <string name="bs_nav_home">Home</string>
     <string name="bs_nav_settings">Settings</string>

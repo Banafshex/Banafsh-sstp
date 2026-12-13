@@ -70,8 +70,8 @@
             android:layout_height="46dp"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:textColor="#FFFFFFFF"
-            app:backgroundTint="#7C3AED"
+            android:textColor="@color/bs_on_accent"
+            app:backgroundTint="@color/bs_accent"
             app:cornerRadius="14dp" />
 
         <com.google.android.material.button.MaterialButton

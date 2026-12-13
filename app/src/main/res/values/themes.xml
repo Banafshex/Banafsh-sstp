@@ -3,13 +3,21 @@
     <!-- Base application theme. -->
     <style name="Theme.OpenSSTPClient" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
         <item name="colorPrimary">@color/bs_accent</item>
-        <item name="colorPrimaryVariant">@color/banafsh_purple_dark</item>
+        <item name="colorPrimaryVariant">@color/bs_accent_soft</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/bs_aqua</item>
         <item name="colorSecondaryVariant">@color/bs_aqua</item>
         <item name="colorOnSecondary">@color/white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="colorSurface">@color/bs_card</item>
+        <item name="colorAccent">@color/bs_accent</item>
+        <item name="colorError">@color/bs_error</item>
+        <item name="preferenceTheme">@style/BsPreferenceTheme</item>
+        <item name="colorOnSurface">@color/bs_ink</item>
+        <item name="android:colorBackground">@color/bs_bg</item>
         <item name="android:windowBackground">@drawable/bg_app</item>
         <item name="android:textColorPrimary">@color/bs_ink</item>
         <item name="android:textColorSecondary">@color/bs_ink_soft</item>

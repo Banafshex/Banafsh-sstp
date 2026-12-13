@@ -8,6 +8,15 @@
         <item name="colorSecondaryVariant">@color/banafsh_cyan</item>
         <item name="colorOnSecondary">@color/banafsh_ink</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">@drawable/bg_app</item>
+        <item name="android:textColorPrimary">@color/bs_ink</item>
+        <item name="android:textColorSecondary">@color/bs_ink_soft</item>
+        <item name="colorSurface">@color/bs_card</item>
+        <item name="colorOnSurface">@color/bs_ink</item>
+        <item name="colorAccent">@color/bs_accent</item>
+        <item name="preferenceTheme">@style/BsPreferenceTheme</item>
         <item name="android:fontFamily">@font/vazirmatn</item>
         <item name="fontFamily">@font/vazirmatn</item>
         <item name="textAppearanceButton">@style/TextAppearance.Banafsh.Button</item>

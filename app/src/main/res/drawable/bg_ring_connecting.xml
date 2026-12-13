@@ -2,7 +2,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
     <stroke
         android:width="2dp"
-        android:color="#7C3AED"
-        android:dashGap="5dp"
-        android:dashWidth="6dp" />
+        android:color="#35E3A6"
+        android:dashGap="7dp"
+        android:dashWidth="10dp" />
 </shape>

@@ -51,7 +51,7 @@
                 android:layout_gravity="end|center_vertical"
                 android:minWidth="130dp"
                 android:text="@string/bs_ob_next"
-                android:textColor="@android:color/white"
+                android:textColor="@color/bs_on_accent"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/bs_accent"

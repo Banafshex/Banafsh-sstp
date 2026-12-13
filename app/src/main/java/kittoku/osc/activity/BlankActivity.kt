@@ -57,10 +57,8 @@ class BlankActivity : AppCompatActivity() {
         binding.root.fitsSystemWindows = true
         setContentView(binding.root)
 
-        // dark status bar icons on the light strip above the title bar
-        val nightMask = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-        WindowCompat.getInsetsController(window, binding.root).isAppearanceLightStatusBars =
-            nightMask != android.content.res.Configuration.UI_MODE_NIGHT_YES
+        // The app is night-blue everywhere: light status bar icons.
+        WindowCompat.getInsetsController(window, binding.root).isAppearanceLightStatusBars = false
 
         supportFragmentManager.beginTransaction().also {
             it.replace(R.id.blank, fragment)

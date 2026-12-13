@@ -1,40 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Night-blue canvas: darker at the top, lifted towards the bottom. -->
     <item>
         <shape android:shape="rectangle">
             <gradient
-                android:angle="315"
-                android:centerColor="#ECE2FF"
-                android:endColor="#D6F3FF"
-                android:startColor="#FDFBFF"
+                android:angle="270"
+                android:centerColor="#0A1224"
+                android:endColor="#0C1730"
+                android:startColor="#050A14"
                 android:type="linear" />
         </shape>
     </item>
+    <!-- Mint halo above the power disc. -->
     <item
-        android:width="380dp"
-        android:height="380dp"
-        android:end="-110dp"
-        android:gravity="top|end"
-        android:top="-120dp">
+        android:width="440dp"
+        android:height="440dp"
+        android:gravity="top|center_horizontal"
+        android:top="-190dp">
         <shape android:shape="oval">
             <gradient
-                android:endColor="#00C4B5FD"
-                android:gradientRadius="190dp"
-                android:startColor="#66C4B5FD"
+                android:endColor="#0035E3A6"
+                android:gradientRadius="220dp"
+                android:startColor="#2435E3A6"
                 android:type="radial" />
         </shape>
     </item>
+    <!-- Cool blue haze in the lower corner. -->
     <item
-        android:width="360dp"
-        android:height="360dp"
-        android:bottom="-110dp"
+        android:width="380dp"
+        android:height="380dp"
+        android:bottom="-150dp"
         android:gravity="bottom|start"
-        android:start="-100dp">
+        android:start="-130dp">
         <shape android:shape="oval">
             <gradient
-                android:endColor="#0067E8F9"
-                android:gradientRadius="180dp"
-                android:startColor="#5567E8F9"
+                android:endColor="#002A4C8C"
+                android:gradientRadius="190dp"
+                android:startColor="#2A2A4C8C"
                 android:type="radial" />
         </shape>
     </item>

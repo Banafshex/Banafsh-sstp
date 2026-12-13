@@ -43,7 +43,7 @@
                 android:paddingTop="2dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/bs_accent"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:visibility="gone" />

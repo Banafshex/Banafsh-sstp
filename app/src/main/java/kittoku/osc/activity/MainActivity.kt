@@ -25,6 +25,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -33,7 +34,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.preference.EditTextPreference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
@@ -82,6 +85,10 @@ import java.net.URL
 import java.util.Locale
 
 private const val KEY_RECONNECT_DEFAULT_V1 = "reconnect_default_v1"
+private const val KEY_CURRENT_TAB = "current_tab"
+
+private const val TAB_HOME = 0
+private const val TAB_SETTINGS = 1
 
 class MainActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -89,6 +96,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var binding: ActivityMainBinding
+    private var currentTab = TAB_HOME
 
     private val uiPrefs: SharedPreferences by lazy {
         getSharedPreferences("banafsh_ui", MODE_PRIVATE)
@@ -166,7 +175,7 @@ class MainActivity : AppCompatActivity() {
 
         title = getString(R.string.bs_title)
 
-        val binding = ActivityMainBinding.inflate(layoutInflater)
+        binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         setSupportActionBar(binding.toolbar)
@@ -174,18 +183,37 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.overflowIcon = ContextCompat.getDrawable(this, R.drawable.ic_bars)?.mutate()?.apply {
             setTint(ContextCompat.getColor(this@MainActivity, R.color.bs_ink))
         }
-        // The background is light: dark icons in the status bar and the navigation bar.
+        // The background is night-blue: light icons in the status bar and the navigation bar.
         WindowCompat.getInsetsController(window, binding.root).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
         }
-        ViewCompat.setOnApplyWindowInsetsListener(binding.container) { view, insets ->
+        val navBaseMargin = (10 * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            view.setPadding(bars.left, 0, bars.right, bars.bottom)
+            binding.container.setPadding(bars.left, 0, bars.right, 0)
+            binding.bottomNav.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = navBaseMargin + bars.left
+                marginEnd = navBaseMargin + bars.right
+                bottomMargin = navBaseMargin + bars.bottom
+            }
             insets
         }
+
+        binding.tabHome.setOnClickListener { selectTab(TAB_HOME) }
+        binding.tabSettings.setOnClickListener { selectTab(TAB_SETTINGS) }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (currentTab != TAB_HOME) {
+                    selectTab(TAB_HOME)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
 
         prefs = PreferenceManager.getDefaultSharedPreferences(this)
         IranApps.ensureSeeded(this, prefs)
@@ -205,7 +233,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction().replace(R.id.container, HomeFragment()).commit()
+            selectTab(TAB_HOME, force = true)
+        } else {
+            currentTab = savedInstanceState.getInt(KEY_CURRENT_TAB, TAB_HOME)
+            applyTabChrome()
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -265,9 +296,44 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openSettings() {
-        startActivity(
-            Intent(this, BlankActivity::class.java).putExtra(EXTRA_KEY_TYPE, BLANK_ACTIVITY_TYPE_SETTINGS)
-        )
+        selectTab(TAB_SETTINGS)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_CURRENT_TAB, currentTab)
+    }
+
+    /** Switches the visible tab; the settings tab reuses the same screen the menu used to open. */
+    private fun selectTab(tab: Int, force: Boolean = false) {
+        if (!force && tab == currentTab) return
+
+        currentTab = tab
+
+        // Anything the settings screen pushed on its own back stack goes away with the tab.
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.container, if (tab == TAB_HOME) HomeFragment() else SettingFragment())
+            .commit()
+        applyTabChrome()
+    }
+
+    /** Tints the two tabs and keeps the title in step with the visible one. */
+    private fun applyTabChrome() {
+        val home = currentTab == TAB_HOME
+        val on = ContextCompat.getColor(this, R.color.bs_accent)
+        val off = ContextCompat.getColor(this, R.color.bs_ink_mute)
+
+        binding.tvTitle.setText(if (home) R.string.bs_title else R.string.bs_nav_settings)
+        binding.tvBrandSuffix.visibility = if (home) View.VISIBLE else View.GONE
+
+        binding.tabHome.setBackgroundResource(if (home) R.drawable.bg_nav_selected else 0)
+        binding.tabSettings.setBackgroundResource(if (home) 0 else R.drawable.bg_nav_selected)
+
+        binding.icTabHome.setColorFilter(if (home) on else off)
+        binding.tvTabHome.setTextColor(if (home) on else off)
+        binding.icTabSettings.setColorFilter(if (home) off else on)
+        binding.tvTabSettings.setTextColor(if (home) off else on)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

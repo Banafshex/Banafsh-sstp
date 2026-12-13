@@ -2,6 +2,7 @@
 <resources>
     <string name="bs_speed_down">دانلود</string>
     <string name="bs_speed_up">آپلود</string>
+    <string name="bs_speed_panel_title">ترافیک</string>
     <string name="bs_service_label">سرویس</string>
     <string name="bs_nav_home">خانه</string>
     <string name="bs_nav_settings">تنظیمات</string>

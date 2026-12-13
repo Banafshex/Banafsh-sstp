@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bs_dialog_bg">#D6221442</color>
-    <color name="bs_dialog_stroke">#80C4A1FF</color>
-    <color name="bs_dialog_text">#F3EEFC</color>
-    <color name="bs_dialog_muted">#CBBDE8</color>
-    <color name="bs_dialog_link">#C4A1FF</color>
-    <color name="bs_dialog_icon_bg">#4D7C3AED</color>
-    <color name="bs_title">#F3EEFC</color>
-    <color name="bs_popup_bg">#F01C1038</color>
-    <color name="bs_bg_scrim">#99070312</color>
+    <color name="bs_dialog_bg">#F5101A2E</color>
+    <color name="bs_dialog_stroke">#4035E3A6</color>
+    <color name="bs_dialog_text">#EAF2FF</color>
+    <color name="bs_dialog_muted">#A9B7D0</color>
+    <color name="bs_dialog_link">#35E3A6</color>
+    <color name="bs_dialog_icon_bg">#1F35E3A6</color>
+    <color name="bs_title">#EAF2FF</color>
+    <color name="bs_popup_bg">#F50D1526</color>
+    <color name="bs_bg_scrim">#CC03070F</color>
 </resources>

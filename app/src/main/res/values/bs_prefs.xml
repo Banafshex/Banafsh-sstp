@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The settings screen now lives on the night-blue canvas, so its text stays light. -->
+    <style name="BsPreferenceTheme" parent="PreferenceThemeOverlay">
+        <item name="android:textColorPrimary">@color/bs_ink</item>
+        <item name="android:textColorSecondary">@color/bs_ink_soft</item>
+        <item name="android:textColorTertiary">@color/bs_ink_soft</item>
+        <item name="android:textColorHint">@color/bs_ink_mute</item>
+        <item name="colorAccent">@color/bs_accent</item>
+        <item name="colorControlActivated">@color/bs_accent</item>
+        <item name="colorControlNormal">@color/bs_ink_soft</item>
+        <item name="android:colorBackground">@android:color/transparent</item>
+        <item name="android:divider">@color/bs_card_stroke</item>
+    </style>
+</resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bs_bg">#F6F2FF</color>
-    <color name="bs_card">#FFFFFF</color>
+    <!-- The Banafsh palette: deep night-blue canvas, ink-white text, mint accent. -->
+    <color name="bs_bg">#080E1E</color>
+    <color name="bs_card">#101A2E</color>
 </resources>

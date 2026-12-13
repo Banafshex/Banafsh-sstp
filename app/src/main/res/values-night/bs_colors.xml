@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bs_bg">#14102A</color>
-    <color name="bs_card">#211A45</color>
+    <!-- The app is dark only, so both configurations share the same canvas. -->
+    <color name="bs_bg">#050A14</color>
+    <color name="bs_card">#0D1626</color>
 </resources>

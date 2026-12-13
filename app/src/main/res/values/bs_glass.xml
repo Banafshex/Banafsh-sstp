@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light glass: translucent white cards with a faint violet edge. -->
-    <color name="bs_glass">#B3FFFFFF</color>
-    <color name="bs_glass_stroke">#40A78BFA</color>
+    <!-- Night glass: translucent navy cards with a hairline steel edge. -->
+    <color name="bs_glass">#CC111B2F</color>
+    <color name="bs_glass_stroke">#2E3C58</color>
 </resources>

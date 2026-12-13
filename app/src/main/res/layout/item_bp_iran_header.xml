@@ -44,6 +44,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_bp_chevron" />
+            android:src="@drawable/ic_bp_chevron"
+            app:tint="@color/bs_ink_mute" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

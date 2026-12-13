@@ -57,12 +57,9 @@ internal class HomeFragment : Fragment(R.layout.fragment_home) {
         view?.post { refresh() }
     }
 
-    private var shortcuts: ShortcutsCard? = null
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         uiPrefs = requireContext().getSharedPreferences("banafsh_ui", android.content.Context.MODE_PRIVATE)
-        shortcuts = ShortcutsCard(this, view)
 
         view.findViewById<View>(R.id.btnConnect).setOnClickListener {
             (activity as? MainActivity)?.toggleConnection()
@@ -109,7 +106,6 @@ internal class HomeFragment : Fragment(R.layout.fragment_home) {
         }
 
         lastState = -1
-        shortcuts?.refresh()
         refresh()
     }
 
@@ -151,7 +147,6 @@ internal class HomeFragment : Fragment(R.layout.fragment_home) {
 
         val accent = ContextCompat.getColor(ctx, R.color.bs_accent)
         val good = ContextCompat.getColor(ctx, R.color.bs_good)
-        val aqua = ContextCompat.getColor(ctx, R.color.bs_aqua)
         val accentSoft = ContextCompat.getColor(ctx, R.color.bs_accent_soft)
         val mute = ContextCompat.getColor(ctx, R.color.bs_ink_mute)
 
@@ -195,9 +190,9 @@ internal class HomeFragment : Fragment(R.layout.fragment_home) {
                 else -> R.drawable.bg_ring
             }
         )
-        // Violet when idle, light violet while connecting, aqua when connected.
+        // Mint while idle, pale mint while connecting, deep ink on the filled mint disc when connected.
         val tone = when (state) {
-            2 -> aqua
+            2 -> ContextCompat.getColor(ctx, R.color.bs_on_accent)
             1 -> accentSoft
             else -> accent
         }
@@ -242,8 +237,6 @@ internal class HomeFragment : Fragment(R.layout.fragment_home) {
             lastState = state
             stopAnimations()
             if (state != 0) startRingAnimation(state)
-
-            v.findViewById<View>(R.id.speedPanel).visibility = if (state == 2) View.VISIBLE else View.INVISIBLE
 
             // Only the change of state moves anything: a soft glow fades in when connected and out otherwise.
             activity?.findViewById<View>(R.id.bgGlow)?.animate()
