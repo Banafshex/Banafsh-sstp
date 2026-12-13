@@ -29,6 +29,7 @@ const usage = `devtool — development helper for warp-core (not shipped)
   devtool status       [-data DIR]
   devtool endpoints    -f warp_endpoints.json [-country DE] [-ports 2408,500]
   devtool trace        -f trace.txt [-country DE|auto]
+  devtool probe        [-data DIR] [-f warp_endpoints.json] [-country DE] [-limit 16]
 `
 
 func main() {
@@ -48,6 +49,8 @@ func main() {
 		endpointsCmd(os.Args[2:])
 	case "trace":
 		traceCmd(os.Args[2:])
+	case "probe":
+		probeCmd(os.Args[2:])
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 	default:

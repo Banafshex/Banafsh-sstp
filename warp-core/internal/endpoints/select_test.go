@@ -211,6 +211,28 @@ func TestSeedCandidates(t *testing.T) {
 	}
 }
 
+func TestDefaultSeedPoolsAreUsable(t *testing.T) {
+	pools := DefaultSeedPools()
+	if len(pools) != 5 {
+		t.Fatalf("pools = %d, want 5", len(pools))
+	}
+	// Every published CIDR must parse; one typo here breaks the first run of a
+	// fresh install on a filtered network.
+	got, err := SeedCandidates(pools, []int{2408}, 4, 64)
+	if err != nil {
+		t.Fatalf("SeedCandidates: %v", err)
+	}
+	if len(got) != 5*4 {
+		t.Fatalf("candidates = %d, want 20 (5 pools x 4 addresses)", len(got))
+	}
+
+	// The returned slice must be a copy.
+	pools[0].CIDR = "10.0.0.0/8"
+	if DefaultSeedPools()[0].CIDR == "10.0.0.0/8" {
+		t.Fatal("DefaultSeedPools handed out its own backing array")
+	}
+}
+
 func TestExpandPorts(t *testing.T) {
 	c := Candidate{IP: netip.MustParseAddr("162.159.193.5"), Port: 2408, Proto: ProtoWireGuard, Country: "DE"}
 	got := ExpandPorts([]Candidate{c}, []int{2408, 500, 4500}, 10)

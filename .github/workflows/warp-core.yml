@@ -34,6 +34,14 @@ jobs:
           go-version: 'stable'
           cache: false
 
+      - name: Resolve modules
+        # go.sum is generated here on purpose: the development sandbox this
+        # module is written in has no Go toolchain and no module proxy, so a
+        # committed go.sum cannot be produced. The versions are pinned in
+        # go.mod, so the build stays reproducible; this step only fills in the
+        # hashes and prints the build list for the record.
+        run: go mod tidy && go list -m all
+
       - name: Build
         env:
           GOOS: ${{ matrix.goos }}
@@ -100,6 +108,14 @@ jobs:
         with:
           go-version: 'stable'
           cache: false
+
+      - name: Resolve modules
+        # go.sum is generated here on purpose: the development sandbox this
+        # module is written in has no Go toolchain and no module proxy, so a
+        # committed go.sum cannot be produced. The versions are pinned in
+        # go.mod, so the build stays reproducible; this step only fills in the
+        # hashes and prints the build list for the record.
+        run: go mod tidy && go list -m all
 
       # The engine is compiled twice: for the host (tests) and for Android
       # (gomobile). A package that only builds on the host is a bug that would

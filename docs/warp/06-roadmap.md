@@ -31,13 +31,20 @@
     `Retry-After` با سقف، بدون حلقه) و **I10** (۴۰۱ → دقیقاً یک ثبت‌نام مجدد).
   - ۴۷ تست، همه بدون شبکه (`Handshaker`/`Tracer`/`Runner`/`Registrar` اینترفیس‌اند).
   - `devtool endpoints` و `devtool trace` برای بازرسی آفلاین.
-- **F3b — در جریان: `route/wireguard` + `datapath`**
-  - `golang.zx2c4.com/wireguard` (MIT) به‌عنوان اولین وابستگی بیرونی؛ `conn.Bind`
-    واقعی + `watchBind` برای تشخیص پیام نوع ۲ (شروع اتصال)؛ `tun/netstack` برای
-    مسیر بدون TUN روی هاست.
-  - `endpoints.Handshaker` (L0) و `endpoints.Tracer` (L1: `GET verify_url` داخل تونل)
-    با پیاده‌سازی واقعی؛ `devtool probe` دو سطحی.
-  - `engine.Runner` واقعی روی `route/wireguard` با زنجیرهٔ تک‌مرحله‌ای.
+- **F3b-1 — ✅ تحویل شد: `route/wireguard` (فقط handshake، بدون TUN)**
+  - اولین وابستگی بیرونی: `golang.zx2c4.com/wireguard` (MIT، تگ `0.0.20250522`).
+  - `probeTUN`: یک `tun.Device` بدون کرنل که **یک** بستهٔ IPv4/UDP به ۱.۱.۱.۱:۵۳ تحویل
+    می‌دهد؛ وایرگارد با آن handshake را شروع می‌کند و بعد دستگاه زنده می‌ماند تا پاسخ
+    برسد. یعنی L0 بدون TUN، بدون root و بدون VpnService.
+  - `watchBind`: پوشش `conn.Bind` که initiation (نوع ۱) را می‌بیند و زمان می‌زند، و
+    پاسخ (نوع ۲) را تشخیص می‌دهد؛ RTT از همین دو لحظه ساخته می‌شود.
+  - `wireguard.Prober` = پیادهٔ `endpoints.Handshaker`؛ `devtool probe` برای اسکن واقعی.
+  - تست کلیدی: **دو دستگاه wireguard-go روی loopback** — یکی نقش edge را بازی می‌کند —
+    پس IPC، کلیدها، بستهٔ ساختگی و تشخیص handshake بدون هیچ شبکه‌ای آزموده می‌شوند.
+- **F3b-2 — در جریان: `datapath` + trace**
+  - `endpoints.Tracer` (L1: `GET verify_url` داخل تونل) روی `tun/netstack` (gVisor) برای
+    مسیر هاست؛ روی اندروید همان `Session` با fd از `VpnService`.
+  - `engine.Runner` واقعی روی `route/wireguard` با زنجیرهٔ تک‌مرحله‌ای و `devtool probe` دو سطحی.
 - **پذیرش (روی F3b):** I1, I3, I7, I15, I17؛ اتصال واقعی + `warp=on` در trace؛
   `country: DE` با گزارش `تأییدشده/تأییدنشده`
 

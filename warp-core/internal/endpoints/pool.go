@@ -16,6 +16,22 @@ const (
 	PerPoolCap = 32
 )
 
+// defaultSeedPools are the ranges Cloudflare documents for WARP ingress, plus
+// the two the community has observed. They are the last resort before a tunnel
+// exists: no directory, no cache, no reachable mirror — but the addresses
+// themselves do not change often.
+var defaultSeedPools = []Pool{
+	{CIDR: "162.159.193.0/24", Purpose: "wireguard", Source: "cloudflare-one-docs"},
+	{CIDR: "162.159.192.0/24", Purpose: "wireguard", Source: "cloudflare-consumer-warp"},
+	{CIDR: "188.114.96.0/22", Purpose: "wireguard", Source: "community-observed"},
+	{CIDR: "162.159.197.0/24", Purpose: "masque", Source: "cloudflare-one-docs"},
+	{CIDR: "162.159.198.0/24", Purpose: "masque", Source: "community-observed"},
+}
+
+// DefaultSeedPools returns a copy of the built-in pools, so a caller cannot
+// mutate what the next call sees.
+func DefaultSeedPools() []Pool { return append([]Pool(nil), defaultSeedPools...) }
+
 // SeedCandidates expands the published CIDR pools into dialable endpoints.
 //
 // This is the first-run path: no directory yet, no cache, possibly no network
