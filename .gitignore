@@ -9,3 +9,8 @@
 /playground
 /releases
 __pycache__/
+
+# warp-core: device identity and tokens must never be committed
+warp-core/dev-data/
+warp-core/**/*.aar
+warp-core/warp.json
