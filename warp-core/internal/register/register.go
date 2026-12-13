@@ -43,6 +43,7 @@ type Kind string
 
 const (
 	KindTransport  Kind = "transport"
+	KindVersionGone Kind = "version_gone"
 	KindRateLimited Kind = "rate_limited"
 	KindAuth       Kind = "auth"
 	KindServer     Kind = "server"
@@ -242,9 +243,11 @@ func (c *Client) Register(ctx context.Context, id *identity.Identity) (*Device, 
 		lastErr = err
 
 		switch {
-		case IsKind(err, KindRateLimited), IsKind(err, KindAuth), IsKind(err, KindTransport):
-			// A different version will not fix a rate limit, a rejected token or
-			// an unreachable host; report it as is.
+		case IsKind(err, KindRateLimited), IsKind(err, KindAuth),
+			IsKind(err, KindTransport), IsKind(err, KindBadResponse):
+			// Only "this API version is gone" is worth another attempt. A rate
+			// limit, a rejected token, an unreachable host or a response we could
+			// not parse will look the same on every version.
 			return nil, err
 		}
 	}
@@ -293,7 +296,7 @@ func (c *Client) registerOnce(ctx context.Context, version string, body []byte) 
 	case http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound, http.StatusMethodNotAllowed:
 		// The API version segment changed; the caller walks to the next one.
 		return nil, &Error{
-			Kind:    KindBadResponse,
+			Kind:    KindVersionGone,
 			Version: version,
 			Status:  resp.StatusCode,
 			Message: apiMessage(data),
