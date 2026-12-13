@@ -16,10 +16,30 @@
 
 ### F3 — هستهٔ WireGuard + انتخاب کشور (تست روی هاست)
 
-- `internal/{endpoints,route/wireguard,datapath,engine}`
-- `devtool`: probe دو سطحی + trace روی هاست (بدون TUN)؛ منطق TUN/protect در F4
-- `engine` با زنجیرهٔ تک‌مرحله‌ای (`wireguard`) و backoff
-- **پذیرش:** I1, I3, I7, I15, I17؛ اتصال واقعی + `warp=on` در trace؛ `country: DE` با گزارش `تأییدشده/تأییدنشده`
+این مرحله دو نیمه دارد و عمداً جدا شده‌اند: نیمهٔ اول «تصمیم» است (کدام endpoint،
+کدام کشور، چه ترتیبی، چه backoff) و هیچ سوکتی باز نمی‌کند؛ نیمهٔ دوم «سوکت» است.
+هر دو نیمه باید سبز باشند تا پذیرش F3 داده شود.
+
+- **F3a — ✅ تحویل شد: `internal/endpoints` + `internal/engine`**
+  - `endpoints`: پارس `warp_endpoints.json` (لنیم به فیلد ناشناس، سخت‌گیر به مقدار)،
+    ادغام `country_index`، کش با TTL (`endpoints.cache.json`)، seed pool از CIDR،
+    score/رتبهٔ پایدار، فیلتر کشور/colo مسدود/cooldown، پورت‌های fallback،
+    prober با سقف هم‌زمانی، و سه‌حالتهٔ کشور: `verified` / `mismatch` / `unknown`.
+  - `engine`: `BuildChain` (حذف Worker بی‌پیکربندی)، `BackoffFor` (base×factorⁿ، سقف،
+    چولهٔ ±jitter)، راندهای زنجیره با `stage_attempts`/`stage_timeout` دقیق،
+    `max_consecutive_failures`، و دو قاعدهٔ API: **I9** (۴۲۹ → احترام به
+    `Retry-After` با سقف، بدون حلقه) و **I10** (۴۰۱ → دقیقاً یک ثبت‌نام مجدد).
+  - ۴۷ تست، همه بدون شبکه (`Handshaker`/`Tracer`/`Runner`/`Registrar` اینترفیس‌اند).
+  - `devtool endpoints` و `devtool trace` برای بازرسی آفلاین.
+- **F3b — در جریان: `route/wireguard` + `datapath`**
+  - `golang.zx2c4.com/wireguard` (MIT) به‌عنوان اولین وابستگی بیرونی؛ `conn.Bind`
+    واقعی + `watchBind` برای تشخیص پیام نوع ۲ (شروع اتصال)؛ `tun/netstack` برای
+    مسیر بدون TUN روی هاست.
+  - `endpoints.Handshaker` (L0) و `endpoints.Tracer` (L1: `GET verify_url` داخل تونل)
+    با پیاده‌سازی واقعی؛ `devtool probe` دو سطحی.
+  - `engine.Runner` واقعی روی `route/wireguard` با زنجیرهٔ تک‌مرحله‌ای.
+- **پذیرش (روی F3b):** I1, I3, I7, I15, I17؛ اتصال واقعی + `warp=on` در trace؛
+  `country: DE` با گزارش `تأییدشده/تأییدنشده`
 
 ### F4 — برش عمودی اندروید (اولین خروجی کاربر)
 

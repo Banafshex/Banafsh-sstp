@@ -106,7 +106,7 @@ internal object WarpBridge {
 | `warp_route` | `wireguard`/`masque_h3`/`masque_h2`/`warpinwarp`/`worker` | نشان مسیر روی کارت خانه |
 | `warp_active` | bool | پرچم سرویس (مثل `l2tp_active`) |
 
-## ۶. رشته‌های جدید (هر دو زبان، الگوی `bs_`)
+## ۶. رشته‌های جدید (هر دو زبان، الگوی `bs_` — ۱۳ رشته)
 
 | کلید | فارسی | انگلیسی |
 |---|---|---|
@@ -122,13 +122,14 @@ internal object WarpBridge {
 | `bs_warp_auto_endpoint` | انتخاب خودکار endpoint | Pick an endpoint automatically |
 | `bs_warp_no_country` | کشوری انتخاب نشده | No country selected |
 | `bs_warp_route` | مسیر: %1$s | Route: %1$s |
+| `bs_qr_unavailable_warp` | برای WARP آدرسی برای اشتراک‌گذاری نیست | There is no address to share for WARP |
 
 ## ۷. رفتارها و لبه‌هایی که باید رعایت شوند
 
 1. **تغییر پروتکل در حال اتصال**: همان پیام موجود `bs_protocol_next` («سرویس جدید در اتصال بعدی اعمال می‌شود») — هیچ تونلی وسط کار کشته نمی‌شود.
 2. **`verifyServerForService()`**: برای WARP باید بلافاصله `onSame()` کند و سرورِ SSTP/L2TPِ ذخیره‌شده را **پاک نکند**؛ وگرنه برگشت کاربر به SSTP سرورش را از دست می‌دهد.
 3. **`showServerDialog()`** (ورود دستی host): برای WARP معنا ندارد؛ long-press کارت → دیالوگ توضیح کوتاه، نه فیلد host.
-4. **QR**: اشتراک‌گذاری فعلی host/port است؛ برای WARP در فاز بعد (کشور + پینی?). در F4 دست نمی‌خورد و برای WARP غیرفعال/پنهان می‌شود.
+4. **QR — حذف نمی‌شود، فقط غیرفعال می‌شود**: دکمه/آیکن QR سر جایش می‌ماند. اگر پروتکل فعال `WARP` باشد، **غیرفعال** (خاکستری، `isEnabled = false`، با `alpha = 0.4f`) و با پیام کوتاه `bs_qr_unavailable_warp` می‌شود — چون چیزی برای اشتراک نیست: نه host/port، نه UUID. به‌محض انتخاب `SSTP` یا `L2TP` **دوباره فعال** می‌شود. وضعیت دکمه از `ProtocolSwitch.get()` خوانده می‌شود و در `onResume()` هم تازه‌سازی می‌شود (نه فقط `onCreate()`)، وگرنه برگشت از صفحهٔ کشور با پروتکل عوض‌شده دکمهٔ قدیمی را نگه می‌دارد. متن QR تولیدشده هم دست نمی‌خورد.
 5. **مسیرهای ایران و برنامه‌های مستثنی**: همان `IranRanges` (excludeRoute) و `addDisallowedApplication` در `WarpVpnService`، بدون تغییر منطق.
 6. **«برنامه‌های بدون VPN»** با WARP هم باید کار کند؛ تست دستی §۶ سند ۰۵ بند ۵.
 7. **دو صفحهٔ انتخاب نباید قاطی شوند**: اگر کاربر برای WARP کشوری انتخاب کرده و بعد به SSTP برگردد، `server_list` قبلی دست‌نخورده می‌ماند.
@@ -142,13 +143,14 @@ internal object WarpBridge {
 | `app/src/main/java/kittoku/osc/WarpBridge.kt` (جدید) | پوشش AAR + پرچم‌ها/وضعیت/لاگ (مثل `L2tpBridge`) |
 | `app/src/main/java/kittoku/osc/service/WarpVpnService.kt` (جدید) | `VpnService` + `protect()` + foreground |
 | `app/src/main/java/kittoku/osc/activity/MainActivity.kt` | `showFreeConfig()` شاخهٔ WARP، `verifyServerForService()` زودهنگام برگردد، `showServerDialog()` پیام WARP، `EXTRA_*` نتیجهٔ کشور |
+| `app/src/main/java/kittoku/osc/activity/MainActivity.kt` | … , QR: `isEnabled = ProtocolSwitch.get() != Protocol.WARP` و تازه‌سازی همین پرچم در `onResume()` |
 | `app/src/main/java/kittoku/osc/fragment/HomeFragment.kt` | `tvAddress`/`tvPing`/`tvFlag` برای WARP + نشان مسیر |
-| `app/src/main/res/values*/…strings.xml` | ۱۲ رشتهٔ بند ۶ (fa + en) |
+| `app/src/main/res/values*/…strings.xml` | ۱۳ رشتهٔ بند ۶ (fa + en) |
 | `app/src/main/res/raw/warp_endpoints.json` | نسخهٔ همراه اپ (اولین اجرا بدون شبکه) |
 | `app/src/main/AndroidManifest.xml` | سرویس `WarpVpnService` با `BIND_VPN_SERVICE` و `foregroundServiceType` |
 
 ## ۹. آنچه عمداً تغییر نمی‌کند
 
-لیست سرورهای رایگان و تست پینگ SSTP/L2TP، دیالوگ ورود دستی سرور، QR، آپدیت و اخبار. WARP یک مسیر جدید در کنار دو مسیر موجود است، نه بازنویسی آن‌ها.
+لیست سرورهای رایگان و تست پینگ SSTP/L2TP، دیالوگ ورود دستی سرور، QR (که در حالت WARP فقط غیرفعال می‌شود و حذف نمی‌شود)، آپدیت و اخبار. WARP یک مسیر جدید در کنار دو مسیر موجود است، نه بازنویسی آن‌ها.
 
 </div>

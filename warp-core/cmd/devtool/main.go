@@ -27,6 +27,8 @@ const usage = `devtool — development helper for warp-core (not shipped)
   devtool config init  -o warp.json          write the default configuration
   devtool register     [-data DIR] [-config FILE] [-country DE] [-force]
   devtool status       [-data DIR]
+  devtool endpoints    -f warp_endpoints.json [-country DE] [-ports 2408,500]
+  devtool trace        -f trace.txt [-country DE|auto]
 `
 
 func main() {
@@ -42,6 +44,10 @@ func main() {
 		registerCmd(os.Args[2:])
 	case "status":
 		statusCmd(os.Args[2:])
+	case "endpoints":
+		endpointsCmd(os.Args[2:])
+	case "trace":
+		traceCmd(os.Args[2:])
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 	default:
