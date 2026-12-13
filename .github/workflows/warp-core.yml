@@ -68,7 +68,9 @@ jobs:
 
       - name: Test
         if: matrix.goos == 'linux'
-        run: go test -json ./... > /tmp/test.json || true
+        # -timeout turns a hang into a goroutine dump we can actually read; the
+        # default 10 minutes would just make the job look stuck.
+        run: go test -timeout 120s -json ./... > /tmp/test.json || true
 
       - name: Report test failures
         if: matrix.goos == 'linux'
@@ -96,14 +98,20 @@ jobs:
                   elif ev.get('Action') == 'fail':
                       tests[key].append('FAILED')
 
-          failed = [k for k in order if k[1] and any('FAILED' in l for l in tests[k])]
+          # A package-level failure matters too: a panic or a timeout never
+          # attaches itself to one test, and that is exactly the case where the
+          # output is worth reading.
+          failed = [k for k in order if any('FAILED' in l for l in tests[k])]
           if not failed:
               raise SystemExit(0)
 
           chunks = []
           for pkg, test in failed:
               body = '\n'.join(l for l in tests[(pkg, test)] if l and 'FAILED' not in l)
-              chunks.append(f"{pkg} :: {test}\n{body}".strip())
+              if not test:
+                  chunks.append(f"{pkg} (package)\n{body}".strip())
+              else:
+                  chunks.append(f"{pkg} :: {test}\n{body}".strip())
           message = '\n\n'.join(chunks)[:60000]
           escaped = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print(f"::error title=failing tests ({len(failed)})::{escaped}")
