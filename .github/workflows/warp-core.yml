@@ -58,6 +58,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: 'stable'
+          cache: false
 
       # The engine is compiled twice: for the host (tests) and for Android
       # (gomobile). A package that only builds on the host is a bug that would
@@ -79,6 +80,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: 'stable'
+          cache: false
 
       # Informational only: the code is written by hand in some environments,
       # and a formatting diff must not hide a failing test.

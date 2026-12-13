@@ -316,22 +316,22 @@ func (c *Client) registerOnce(ctx context.Context, version string, body []byte) 
 	}
 }
 
-func (c *Client) buildRequest(id *identity.Identity) (regRequest, error) {
+func (c *Client) buildRequest(id *identity.Identity) ([]byte, error) {
 	installID, err := randomAlnum(c.rnd, 22)
 	if err != nil {
-		return regRequest{}, err
+		return nil, err
 	}
 	serial, err := randomHex(c.rnd, 8)
 	if err != nil {
-		return regRequest{}, err
+		return nil, err
 	}
 
 	wire, err := id.PublicBytes()
 	if err != nil {
-		return regRequest{}, err
+		return nil, err
 	}
 
-	return regRequest{
+	return json.Marshal(regRequest{
 		Key:          base64.StdEncoding.EncodeToString(wire),
 		KeyType:      "curve25519",
 		TunnelType:   "wireguard",
@@ -341,7 +341,7 @@ func (c *Client) buildRequest(id *identity.Identity) (regRequest, error) {
 		Model:        c.opts.DeviceModel,
 		SerialNumber: serial,
 		Locale:       c.opts.Locale,
-	}, nil
+	})
 }
 
 func (c *Client) parseDevice(version string, data []byte) (*Device, error) {
