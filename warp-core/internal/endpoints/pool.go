@@ -53,8 +53,11 @@ func SeedCandidates(pools []Pool, ports []int, perPool, max int) ([]Candidate, e
 			proto = ProtoWireGuard
 		}
 
-		added := 0
-		for addr := prefix.Addr(); prefix.Contains(addr) && added < perPool && len(out) < max; addr = addr.Next() {
+		// perPool counts addresses; every address contributes one candidate per
+		// fallback port.
+		addresses := 0
+		for addr := prefix.Addr(); prefix.Contains(addr) && addresses < perPool && len(out) < max; addr = addr.Next() {
+			before := len(out)
 			for _, port := range ports {
 				if len(out) >= max {
 					break
@@ -66,7 +69,9 @@ func SeedCandidates(pools []Pool, ports []int, perPool, max int) ([]Candidate, e
 				}
 				seen[key] = true
 				out = append(out, c)
-				added++
+			}
+			if len(out) > before {
+				addresses++
 			}
 		}
 	}

@@ -116,10 +116,12 @@ func TestDirectoryCountryIndexOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseDirectory: %v", err)
 	}
-	// Three unique endpoints: the 162.159.193.5:2408 pair is one endpoint
-	// described twice, and a duplicate must not double-count.
-	if got := len(d.Candidates()); got != 3 {
-		t.Fatalf("candidates = %d, want 3: %+v", got, d.Candidates())
+	// Two unique addresses. 162.159.193.5:2408 is named by both the entry and
+	// the DE index, and the NL index names the same address again: the index is
+	// a claim about an address, not a second transport, so it cannot create a
+	// duplicate — otherwise every entry would be counted twice.
+	if got := len(d.Candidates()); got != 2 {
+		t.Fatalf("candidates = %d, want 2: %+v", got, d.Candidates())
 	}
 	for _, c := range d.Candidates() {
 		if c.ClaimedCountry() == "" {

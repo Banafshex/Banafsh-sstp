@@ -131,6 +131,10 @@ func (d *Directory) Prepare() error {
 	d.cands = d.cands[:0]
 	d.rejected = d.rejected[:0]
 	seen := make(map[string]bool, len(d.Entries)+len(d.CountryIndex))
+	// seenAddr is only consulted for country_index: the index names addresses,
+	// not transports, so it must not invent a second candidate for an address
+	// the entries already describe (e.g. a MASQUE endpoint on 443).
+	seenAddr := make(map[string]bool, len(d.Entries))
 
 	add := func(c Candidate, where string) {
 		if !c.Valid() {
@@ -156,6 +160,7 @@ func (d *Directory) Prepare() error {
 			continue
 		}
 		add(c, fmt.Sprintf("entries[%d]", i))
+		seenAddr[c.AddrPort().String()] = true
 	}
 
 	// country_index fills the gaps in a compact file that only carries the
@@ -174,6 +179,10 @@ func (d *Directory) Prepare() error {
 			}
 			c.Country = NormalizeCountry(code)
 			c.Source = "country_index"
+			if seenAddr[c.AddrPort().String()] {
+				continue
+			}
+			seenAddr[c.AddrPort().String()] = true
 			add(c, "country_index["+code+"]")
 		}
 	}

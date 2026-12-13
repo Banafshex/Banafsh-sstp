@@ -51,8 +51,10 @@ func TestBackoffJitter(t *testing.T) {
 	if low != 3200*time.Millisecond {
 		t.Fatalf("low jitter = %v, want 3.2s", low)
 	}
-	if high != 4800*time.Millisecond {
-		t.Fatalf("high jitter = %v, want 4.8s", high)
+	// ±20% of 4s is 4.8s; r never reaches exactly 1, so allow a hair below it
+	// (and never above, which is what the cap check below pins).
+	if high < 4799*time.Millisecond || high > 4800*time.Millisecond {
+		t.Fatalf("high jitter = %v, want just under 4.8s", high)
 	}
 	if low >= nominal || high <= nominal {
 		t.Fatalf("jitter must straddle the nominal delay: low=%v high=%v", low, high)
