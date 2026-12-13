@@ -80,6 +80,8 @@ jobs:
 
           tests = {}
           order = []
+          raw = {}
+          failed_pkgs = set()
           with open('/tmp/test.json') as fh:
               for line in fh:
                   line = line.strip()
@@ -94,9 +96,13 @@ jobs:
                       tests[key] = []
                       order.append(key)
                   if ev.get('Action') == 'output':
-                      tests[key].append(ev.get('Output', '').rstrip('\n'))
+                      line = ev.get('Output', '').rstrip('\n')
+                      tests[key].append(line)
+                      raw.setdefault(ev.get('Package', ''), []).append(line)
                   elif ev.get('Action') == 'fail':
                       tests[key].append('FAILED')
+                      if not ev.get('Test'):
+                          failed_pkgs.add(ev.get('Package', ''))
 
           # A package-level failure matters too: a panic or a timeout never
           # attaches itself to one test, and that is exactly the case where the
@@ -112,6 +118,13 @@ jobs:
                   chunks.append(f"{pkg} (package)\n{body}".strip())
               else:
                   chunks.append(f"{pkg} :: {test}\n{body}".strip())
+          # A timeout or a panic never attaches itself to one test, and its
+          # goroutine dump is the only useful thing in the log.
+          for pkg in sorted(failed_pkgs):
+              tail = '\n'.join(raw.get(pkg, [])[-120:])
+              if tail.strip():
+                  chunks.append(f"{pkg} (tail)\n{tail}".strip())
+
           message = '\n\n'.join(chunks)[:60000]
           escaped = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print(f"::error title=failing tests ({len(failed)})::{escaped}")

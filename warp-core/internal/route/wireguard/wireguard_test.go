@@ -228,8 +228,10 @@ type stubBind struct {
 }
 
 func (s *stubBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
+	// A receive function reports how many packets it filled in; failing to
+	// count them is exactly what a wrapper must not silently tolerate.
 	return []conn.ReceiveFunc{func(packets [][]byte, sizes []int, eps []conn.Endpoint) (int, error) {
-		return 0, nil
+		return len(packets), nil
 	}}, 51820, nil
 }
 func (s *stubBind) Close() error {
@@ -360,6 +362,7 @@ func TestHandshakeAgainstLocalPeer(t *testing.T) {
 	if port == 0 {
 		t.Fatal("the test peer did not bind a port")
 	}
+	t.Logf("local peer is listening on 127.0.0.1:%d", port)
 
 	prober := &Prober{Params: Params{
 		PrivateKey:    clientID.PrivateKey,
@@ -374,10 +377,12 @@ func TestHandshakeAgainstLocalPeer(t *testing.T) {
 		Port:  port,
 		Proto: endpoints.ProtoWireGuard,
 	}
+	t.Logf("probing the local peer")
 	rtt, err := prober.Handshake(ctx, target)
 	if err != nil {
 		t.Fatalf("Handshake: %v", err)
 	}
+	t.Logf("handshake finished in %v", rtt)
 	if rtt <= 0 {
 		t.Fatalf("RTT = %v, want a positive measurement", rtt)
 	}
@@ -387,9 +392,11 @@ func TestHandshakeAgainstLocalPeer(t *testing.T) {
 	defer cancel2()
 	dead := target
 	dead.Port = 1 // nothing listens here
+	t.Logf("probing a dead endpoint, expecting a timeout")
 	if _, err := prober.Handshake(ctx2, dead); err == nil {
 		t.Fatal("a silent endpoint must fail")
 	}
+	t.Logf("dead endpoint failed as expected")
 }
 
 func deviceListenPort(t *testing.T, dev *device.Device) int {
