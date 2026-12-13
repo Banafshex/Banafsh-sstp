@@ -32,6 +32,13 @@ const Version = 1
 // CountryAuto asks for the closest healthy endpoint instead of a specific one.
 const CountryAuto = "auto"
 
+// QuicOverhead is the room a CONNECT-IP capsule needs around one tunnel packet
+// inside a QUIC datagram: a 20 byte connection ID (WARP edges need long IDs),
+// up to 4 bytes of packet number, the 16 byte AEAD tag and ~5 bytes of capsule
+// framing. 1350 with a 1280 MTU therefore fits exactly what Cloudflare's own
+// client sends, and a smaller initial packet silently drops TLS hellos.
+const QuicOverhead = 45
+
 var countryPattern = regexp.MustCompile(`^[A-Z]{2}$`)
 var apiVersionPattern = regexp.MustCompile(`^v0[ai][0-9]{4,}$`)
 
@@ -653,9 +660,9 @@ func (c *File) Validate() error {
 	}
 
 	// 6. QUIC datagram must be able to carry a full tunnel packet
-	if min := c.Warp.Masque.MTU + 71; c.Warp.Masque.InitialPacketSize < min {
-		p = append(p, fmt.Sprintf("warp.masque.initial_packet_size: %d is smaller than mtu+71 (%d); large tunnel packets would be dropped",
-			c.Warp.Masque.InitialPacketSize, min))
+	if room := c.Warp.Masque.MTU + QuicOverhead; c.Warp.Masque.InitialPacketSize < room {
+		p = append(p, fmt.Sprintf("warp.masque.initial_packet_size: %d is smaller than mtu+%d (%d); a full tunnel packet would not fit in one QUIC datagram",
+			c.Warp.Masque.InitialPacketSize, QuicOverhead, room))
 	}
 	if c.Warp.Masque.ConnectionIDLength < 4 || c.Warp.Masque.ConnectionIDLength > 20 {
 		p = append(p, fmt.Sprintf("warp.masque.connection_id_length: %d is outside 4..20", c.Warp.Masque.ConnectionIDLength))

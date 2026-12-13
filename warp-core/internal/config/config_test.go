@@ -25,6 +25,11 @@ func TestParseDefaults(t *testing.T) {
 	if c.Warp.Masque.InitialPacketSize != 1350 {
 		t.Errorf("masque.initial_packet_size = %d, want 1350", c.Warp.Masque.InitialPacketSize)
 	}
+	// 1350 must be enough for the default MTU, otherwise the defaults are wrong.
+	if c.Warp.Masque.MTU+QuicOverhead > c.Warp.Masque.InitialPacketSize {
+		t.Errorf("defaults drop a full tunnel packet: mtu %d + %d > %d",
+			c.Warp.Masque.MTU, QuicOverhead, c.Warp.Masque.InitialPacketSize)
+	}
 	if c.Warp.WG.HandshakeTimeoutMs != 3000 {
 		t.Errorf("handshake_timeout_ms = %d, want 3000", c.Warp.WG.HandshakeTimeoutMs)
 	}
@@ -136,6 +141,7 @@ func TestInvalidConfigurations(t *testing.T) {
 		{"wg mtu", `{"version":1,"warp":{"wg":{"mtu":2000}}}`, "warp.wg.mtu"},
 		{"masque mtu", `{"version":1,"warp":{"masque":{"mtu":900}}}`, "warp.masque.mtu"},
 		{"datagram too small", `{"version":1,"warp":{"masque":{"mtu":1280,"initial_packet_size":1200}}}`, "initial_packet_size"},
+		{"datagram too small for mtu", `{"version":1,"warp":{"masque":{"mtu":1420,"initial_packet_size":1350}}}`, "initial_packet_size"},
 		{"connection id", `{"version":1,"warp":{"masque":{"connection_id_length":2}}}`, "connection_id_length"},
 		{"transport", `{"version":1,"warp":{"masque":{"transport":["h1"]}}}`, "unknown transport"},
 		{"handshake timeout", `{"version":1,"warp":{"wg":{"handshake_timeout_ms":100}}}`, "handshake_timeout_ms"},

@@ -67,7 +67,7 @@ fallback_chain:      # ترتیب تلاش در حالت auto
 | `connect_uri` | string | `https://cloudflareaccess.com` | مقدار `:authority` در extended CONNECT |
 | `transport` | []string | `["h3","h2"]` | ترتیب تلاش |
 | `mtu` | int | `1280` | |
-| `initial_packet_size` | int | `1350` | باید ۱۳۵۰ باشد تا CONNECT-IP کامل جا شود |
+| `initial_packet_size` | int | `1350` | باید ۱۳۵۰ باشد؛ حداقل `mtu + 45` |
 | `connection_id_length` | int | `20` | جلوگیری از `PROTOCOL_VIOLATION` |
 | `pin_endpoint_key` | bool | `true` | pinning کلید عمومی edge از پاسخ enroll |
 | `idle_timeout_s` | int | `60` | |
@@ -161,7 +161,7 @@ fallback_chain:      # ترتیب تلاش در حالت auto
 3. `mode` ∈ مجموعهٔ مجاز؛ اگر `mode` ≠ `auto` باشد و مسیرش در `warp` غیرفعال باشد (مثلاً `worker` بدون `worker.enabled`) → خطای صریح.
 4. هر آیتم `fallback_chain` باید یکتای معتبر باشد. آیتمی که مسیرش غیرفعال است (`worker` بدون `worker.enabled`/نمونهٔ سالم، `awg` بدون بیلد) **از زنجیره حذف می‌شود** و هشدار ثبت می‌شود؛ اگر زنجیره بعد از حذف خالی شود → خطا.
 5. `mtu` بین `1080` و `1420`؛ `mtu` مسیر WARP-in-WARP حداکثر `outer_mtu - 60`.
-6. `masque.initial_packet_size` ≥ `masque.mtu + 71` (سرآمد QUIC) وگرنه هشدار «بسته‌های بزرگ در تونل دور ریخته می‌شوند».
+6. `masque.initial_packet_size` ≥ `masque.mtu + 45` (۲۰ بایت CID + ۴ بایت packet number + ۱۶ بایت AEAD + ~۵ بایت capsule) وگرنه **خطا**: بستهٔ کامل تونل در یک دیتاگرام QUIC جا نمی‌شود (باگ «تونل باز، داده‌ی بی‌پاسخ»).
 7. `endpoints.ports` نباید خالی باشد؛ حداکثر ۱۶ پورت.
 8. `fragment.strategy=awg` نیازمند `enabled: true` و پشتیبانی بیلد (`-tags awg`) است.
 9. ناشناخته‌ها خطا؛ `null` = پیش‌فرض.

@@ -45,7 +45,7 @@
 | U19 | `logx` | `redact=true` با پیام حاوی توکن/کلید/UUID | هیچ‌کدام در خروجی نیست |
 | U20 | `logx` | چرخش در ۱MB | ۵ فایل، قدیمی‌ترین حذف |
 | U21 | `masque` | ساخت TLS config: ALPN، SNI، CurvePreferences، pinning | مطابق مقادیر بند ۵ سند ۰۴ |
-| U22 | `masque` | `initial_packet_size < mtu+71` | هشدار اعتبارسنجی (تست رگرسیون باگ «تونل باز، داده‌ی بی‌پاسخ») |
+| U22 | `masque` | `initial_packet_size < mtu+45` (20 CID + 4 PN + 16 AEAD + ~5 capsule) | خطای اعتبارسنجی؛ تست رگرسیون باگ «تونل باز، داده‌ی بی‌پاسخ» |
 
 ## ۳. تست یکپارچه با شبکهٔ ساختگی (Linux, `-tags integration`)
 
