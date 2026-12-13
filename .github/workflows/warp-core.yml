@@ -40,7 +40,21 @@ jobs:
         # committed go.sum cannot be produced. The versions are pinned in
         # go.mod, so the build stays reproducible; this step only fills in the
         # hashes and prints the build list for the record.
-        run: go mod tidy && go list -m all
+        #
+        # Failures here are surfaced as an annotation: the full job log lives on
+        # a blob host that the development sandbox cannot read, and a bare
+        # "exit code 1" says nothing about a bad version or a moved module.
+        run: |
+          set +e
+          out=$(go mod tidy 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          if [ $rc -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -c 1200 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=go mod tidy failed::$msg"
+            exit 1
+          fi
+          go list -m all
 
       - name: Build
         env:
@@ -115,7 +129,21 @@ jobs:
         # committed go.sum cannot be produced. The versions are pinned in
         # go.mod, so the build stays reproducible; this step only fills in the
         # hashes and prints the build list for the record.
-        run: go mod tidy && go list -m all
+        #
+        # Failures here are surfaced as an annotation: the full job log lives on
+        # a blob host that the development sandbox cannot read, and a bare
+        # "exit code 1" says nothing about a bad version or a moved module.
+        run: |
+          set +e
+          out=$(go mod tidy 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          if [ $rc -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -c 1200 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=go mod tidy failed::$msg"
+            exit 1
+          fi
+          go list -m all
 
       # The engine is compiled twice: for the host (tests) and for Android
       # (gomobile). A package that only builds on the host is a bug that would
