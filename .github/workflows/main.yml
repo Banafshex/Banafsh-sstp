@@ -85,9 +85,29 @@ jobs:
       # Gradle's own output is the only place the real error lives, and the
       # build log is not readable from every environment: mirror the tail into
       # an annotation so a red run explains itself.
+      - name: Describe the WARP core AAR
+        run: |
+          set -u
+          aar=app/libs/warp-core.aar
+          ls -l "$aar" || exit 0
+          listing=$(unzip -l "$aar" 2>&1 | head -40)
+          echo "$listing"
+          msg=$(printf '%s' "$listing" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=aar contents::$msg"
+          set +e
+          rm -rf /tmp/aar && mkdir -p /tmp/aar
+          unzip -q -o "$aar" -d /tmp/aar 2>&1 | tail -5
+          if [ -f /tmp/aar/classes.jar ]; then
+            cls=$(unzip -l /tmp/aar/classes.jar 2>&1 | head -60)
+          else
+            cls="no classes.jar in the aar"
+          fi
+          echo "$cls"
+          msg=$(printf '%s' "$cls" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=classes.jar::$msg"
+
       - name: Build the app
         run: |
-          unzip -l app/libs/warp-core.aar || true
           set +e
           out=$(./gradlew assembleDebug 2>&1)
           rc=$?
