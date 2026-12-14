@@ -46,10 +46,32 @@
     (۲) `watchBind.Close` با `sync.Once` نوشته شده بود، ولی wireguard-go بین
     `IpcSet`/`Up`/`Close` چند بار bind را می‌بندد و منتظر خروج receive routine می‌ماند —
     بستن «فقط یک‌بار» باعث می‌شد سوکت باز بماند و `Device.Close` برای همیشه معلق شود.
-- **F3b-2 — در جریان: `datapath` + trace**
-  - `endpoints.Tracer` (L1: `GET verify_url` داخل تونل) روی `tun/netstack` (gVisor) برای
-    مسیر هاست؛ روی اندروید همان `Session` با fd از `VpnService`.
-  - `engine.Runner` واقعی روی `route/wireguard` با زنجیرهٔ تک‌مرحله‌ای و `devtool probe` دو سطحی.
+- **F3b-2 — ✅ تحویل شد: مسیر دادهٔ واقعی + trace داخل تونل**
+  - `wireguard.Session` = دستگاهی که **بالا می‌ماند** (برخلاف پروب که یک handshake می‌گیرد و
+    می‌رود)؛ `Tunnel`/`TunnelOpener` = نیمهٔ محلی مسیر داده: `tun.Device` + `DialFunc`.
+  - مسیر هاست و CI روی `tun/netstack` (gVisor، Apache-2.0): یک `tun.Device` برای
+    wireguard-go و یک dialer که TCP/UDP واقعی را از داخل تونل بیرون می‌برد — بدون TUN کرنل،
+    بدون root و بدون VpnService. تگ بیلد `!android` تضمین می‌کند gVisor وارد AAR نشود؛
+    اندروید همان `Tunnel` را با fd از `VpnService` می‌سازد (`tunnel_android.go`).
+  - `wireguard.Tracer` = پیادهٔ `endpoints.Tracer` (L1): تونل را بالا می‌آورد، اول یک
+    دیتاگرام UDP («warm») می‌فرستد تا handshake شروع شود و منتظر **همان** handshake
+    می‌ماند (شکست سریع ~۴s به‌جای اتلاف کل بادجه)، بعد `verify_url` را داخل تونل
+    می‌خواند و `cdn-cgi/trace` را پارس می‌کند. پراکسی محیط عمداً خاموش است وگرنه
+    درخواست از بیرون تونل می‌رفت و همان چیزی را «تأیید» می‌کرد که باید رد می‌کرد.
+  - `wireguard.Runner` = پیادهٔ `engine.Runner` برای مرحلهٔ `wireguard`: انتخاب endpoint،
+    بالا آوردن مسیر داده، و اگر `verify_url` تنظیم شده باشد حکم `Judge`. **کشور غلط =
+    شکست مرحله** (نه هشدار) تا موتور به تلاش بعدی برود و UI هیچ‌وقت پرچم تأییدنشده نشان ندهد.
+    تونل سالم با `OnRoute` تحویل داده می‌شود؛ بدون مصرف‌کننده، بسته می‌شود (اسکن مرحله).
+  - `devtool probe -trace`: بعد از L0، سه endpoint سریع‌تر اسکن L1 می‌شوند و
+    `loc/colo/warp` + حکم چاپ می‌شود.
+  - ۵ تست جدید (کل ۱۰۴): **مسیر دادهٔ کامل روی loopback** (دو دستگاه wireguard-go، دو
+    netstack، درخواست HTTP داخل تونل، trace پارس‌شده و حکم DE/NL)، تحویل تونل و استفادهٔ
+    بعدی از آن، شکست سریع روی endpoint خاموش، و پارس/رد پاسخ با dialer جعلی.
+  - **نکته‌ای که تست گرفت:** چند handshake پشت‌سرهم از یک آدرس در چند میلی‌ثانیه
+    «اتصال مجدد» نیست و پیاده‌سازی مرجع حق دارد آن را throttle کند؛ تست حالا برای هر
+    حالت یک edge مستقل می‌سازد، تا شکست، همان حالت را نام ببرد.
+  - **باقی‌ماندهٔ F3b:** اجرای واقعی روی شبکه (L0/L1 در ایران) و اتصال `engine` به
+    `Runner` در `cmd/devtool` (دستور `connect`) — این‌ها در F4 با AAR مصرف می‌شوند.
 - **پذیرش (روی F3b):** I1, I3, I7, I15, I17؛ اتصال واقعی + `warp=on` در trace؛
   `country: DE` با گزارش `تأییدشده/تأییدنشده`
 

@@ -50,7 +50,7 @@ go 1.23
 
 require (
     golang.zx2c4.com/wireguard v0.0.0-2023xxxx   // MIT
-    gvisor.dev/gvisor v0.0.0-2024xxxx            // Apache-2.0
+    gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c // Apache-2.0 (tun/netstack)
     github.com/quic-go/quic-go v0.5x.x           // MIT
     github.com/Diniboy1123/connect-ip-go v0.x    // MIT (فورک سازگار با Cloudflare)
     github.com/refraction-networking/utls v1.x   // BSD-3
@@ -62,11 +62,12 @@ require (
 )
 ```
 
-**وضعیت واقعی (F3b-1):** فقط اولین ردیف در `go.mod` نشسته است —
-`golang.zx2c4.com/wireguard v0.0.0-20250522014502-f333402bd9cb` (تگ `0.0.20250522`، MIT).
-`gvisor` هنوز **کامپایل نمی‌شود** چون `tun/netstack` وارد هیچ بیلدی نشده؛ تنها وقتی اضافه
-می‌شود که مسیر trace (F3b-2) و بعد `WarpVpnService` روی هاست لازمش داشته باشند.
-بقیهٔ ردیف‌ها با مرحله‌های F5–F7 می‌آیند.
+**وضعیت واقعی (F3b-2):** دو ردیف در `go.mod` نشسته است:
+`golang.zx2c4.com/wireguard v0.0.0-20250521234502-f333402bd9cb` (تگ `0.0.20250522`، MIT) و
+`gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c` (Apache-2.0، همان نسخه‌ای که
+wireguard-go خودش پین کرده). gVisor فقط از `tun/netstack` وارد می‌شود و آن هم پشت تگ
+بیلد `!android` است: مسیر هاست/CI یک netstack واقعی می‌گیرد و AAR اندروید آن را حمل
+نمی‌کند (آنجا TUN از `VpnService` می‌آید). بقیهٔ ردیف‌ها با مرحله‌های F5–F7 می‌آیند.
 
 نکتهٔ `go.sum`: در سندباکس توسعهٔ فعلی نه Go هست نه `proxy.golang.org`، پس `go.sum`
 ساخته نمی‌شود. نسخه‌ها در `go.mod` قفل‌اند و ورک‌فلوی `warp-core` قبل از بیلد یک قدم
