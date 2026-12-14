@@ -1,0 +1,105 @@
+name: warp-android-aar
+
+# Builds the Android binding (warp-core.aar) with gomobile.
+#
+# This is the only job that needs the NDK: the AAR is the seam between the Go
+# core and the app, so a bind failure must be loud and must name its step. The
+# job also publishes the AAR as an artifact, which is how the APK build gets it
+# (docs/warp/06-roadmap.md §۳).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'warp-core/**'
+      - '.github/workflows/warp-android-aar.yml'
+
+jobs:
+  bind:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: warp-core
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Resolve modules with the binding package
+        # gomobile generates a package that imports golang.org/x/mobile/bind, so
+        # that module must be in go.mod and go.sum before binding. The marker
+        # file below is created here and never committed: it keeps the module in
+        # the graph for this job (tidy honours build tags) without adding a
+        # dependency that the shipped packages do not use.
+        run: |
+          cat > tools_gomobile.go <<'EOF'
+          //go:build tools
+
+          package tools
+
+          import _ "golang.org/x/mobile/bind"
+          EOF
+          go get golang.org/x/mobile/bind@latest
+          go mod tidy
+          go list -m all | head -50
+
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Locate the Android NDK
+        # Failures here are annotations, for the same reason as in warp-core.yml:
+        # the full log lives on a blob host the development sandbox cannot read.
+        run: |
+          set -u
+          root="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+          if [ -z "$root" ] || [ ! -d "$root" ]; then
+            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            root=$(ls -d "$sdk"/ndk/* 2>/dev/null | sort -V | tail -1)
+          fi
+          if [ -z "${root:-}" ] || [ ! -d "$root" ]; then
+            echo "::error title=no Android NDK::the runner has no NDK, so gomobile cannot bind; check the image or install one"
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=$root" >> "$GITHUB_ENV"
+          echo "using NDK: $root"
+
+      - name: gomobile init
+        run: gomobile init
+
+      - name: Bind the AAR
+        run: |
+          mkdir -p dist
+          set +e
+          out=$(gomobile bind \
+                  -target=android/arm64,android/arm \
+                  -androidapi 23 \
+                  -javapkg=kittoku.osc.warp \
+                  -o dist/warp-core.aar \
+                  ./mobile 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          if [ $rc -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -c 1500 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=gomobile bind failed::$msg"
+            exit 1
+          fi
+          ls -l dist/warp-core.aar
+
+      - name: Show what went into the AAR
+        run: |
+          unzip -l dist/warp-core.aar | head -30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warp-core-aar
+          path: warp-core/dist/warp-core.aar
+          if-no-files-found: error
