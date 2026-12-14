@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/netip"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -98,4 +100,91 @@ func (s *Session) Close() error {
 
 	s.dev.Close()
 	return nil
+}
+
+// HandshakeWindow is how long a handshake counts as proof that the tunnel is
+// alive. WARP rekeys every two minutes, so an older handshake is history: the
+// edge stopped answering, and the UI must not claim a live connection.
+const HandshakeWindow = 180 * time.Second
+
+// NewSessionOnDevice is the entry point for a platform that already owns a data
+// path: the app brings the TUN up in its VpnService, hands over the descriptor,
+// and keeps the socket side for itself (it has to protect it, see
+// ProtectSockets).
+//
+// Unlike the dialer's path there is no readiness step here: with a real TUN
+// wireguard-go sends its first initiation as soon as a packet shows up, which on
+// a phone happens the moment the interface is up. The caller polls Stats.
+func NewSessionOnDevice(dev tun.Device, params Params, endpoint netip.AddrPort, bind conn.Bind) (*Session, error) {
+	session, err := newSession(dev, params, endpoint, bind, time.Now)
+	if err != nil {
+		return nil, err
+	}
+	// A phone changes networks while the tunnel is up: from Wi-Fi to LTE and
+	// back, several times an hour. Without this the device holds on to the old
+	// source address and the tunnel silently dies on the first handoff.
+	session.dev.DisableSomeRoamingForBrokenMobileSemantics()
+	return session, nil
+}
+
+// Stats is what the UI polls: the bytes wireguard-go moved and when the edge
+// last confirmed us. Both come from the device's own uapi dump, so they count
+// plaintext inside the tunnel rather than UDP on the wire.
+type Stats struct {
+	// Up is true while the last handshake is recent enough to trust.
+	Up bool
+	// HandshakeAt is zero when the edge never answered.
+	HandshakeAt time.Time
+	// RxBytes and TxBytes are cumulative since the tunnel was configured.
+	RxBytes int64
+	TxBytes int64
+}
+
+// Stats reads the device's uapi snapshot. It never fails: a closed or broken
+// device is reported as "not up", which is what the caller should show anyway.
+func (s *Session) Stats() Stats {
+	if s == nil || s.dev == nil {
+		return Stats{}
+	}
+	uapi, err := s.dev.IpcGet()
+	if err != nil {
+		return Stats{}
+	}
+	return parseStats(uapi, time.Now())
+}
+
+func parseStats(uapi string, now time.Time) Stats {
+	var stats Stats
+	var sec, nsec int64
+
+	for _, line := range strings.Split(uapi, "\n") {
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		switch key {
+		case "last_handshake_time_sec":
+			sec = parseStat(value)
+		case "last_handshake_time_nsec":
+			nsec = parseStat(value)
+		case "rx_bytes":
+			stats.RxBytes += parseStat(value)
+		case "tx_bytes":
+			stats.TxBytes += parseStat(value)
+		}
+	}
+
+	if sec > 0 {
+		stats.HandshakeAt = time.Unix(sec, nsec)
+		stats.Up = now.Sub(stats.HandshakeAt) < HandshakeWindow
+	}
+	return stats
+}
+
+func parseStat(value string) int64 {
+	n, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
+	if err != nil {
+		return 0
+	}
+	return n
 }

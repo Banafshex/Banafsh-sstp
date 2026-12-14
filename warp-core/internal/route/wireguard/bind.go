@@ -1,6 +1,7 @@
 package wireguard
 
 import (
+	"errors"
 	"sync"
 	"time"
 
@@ -91,6 +92,28 @@ func (b *watchBind) ParseEndpoint(s string) (conn.Endpoint, error) {
 
 // BatchSize delegates.
 func (b *watchBind) BatchSize() int { return b.inner.BatchSize() }
+
+// errNoPeek is what the fd accessors answer on a bind that keeps its sockets to
+// itself. Android's official bind can see them (conn/boundif_android.go), which
+// is the only way to hand them to VpnService.protect.
+var errNoPeek = errors.New("wireguard: the bind cannot expose its sockets")
+
+// PeekLookAtSocketFd4 forwards to the wrapped bind, so that protectBind-less
+// callers (Session.ProtectSockets) can reach the socket wireguard-go opened.
+func (b *watchBind) PeekLookAtSocketFd4() (int, error) {
+	if peek, ok := b.inner.(conn.PeekLookAtSocketFd); ok {
+		return peek.PeekLookAtSocketFd4()
+	}
+	return -1, errNoPeek
+}
+
+// PeekLookAtSocketFd6 forwards like the v4 accessor.
+func (b *watchBind) PeekLookAtSocketFd6() (int, error) {
+	if peek, ok := b.inner.(conn.PeekLookAtSocketFd); ok {
+		return peek.PeekLookAtSocketFd6()
+	}
+	return -1, errNoPeek
+}
 
 // HandshakeDone is closed once a handshake response was seen.
 func (b *watchBind) HandshakeDone() <-chan struct{} { return b.done }

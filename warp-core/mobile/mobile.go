@@ -285,6 +285,160 @@ func (c *Controller) CheckEndpoint(endpoint string) (string, error) {
 	return marshal(out)
 }
 
+// Protector is the VpnService half of socket protection, implemented by the
+// Kotlin side as VpnService.protect(fd).
+//
+// It exists because the tunnel must stay out of itself: the VpnService routes
+// 0.0.0.0/0 into the TUN, so the WireGuard socket has to be exempt or every
+// handshake packet would be encapsulated inside the tunnel it is opening.
+type Protector interface {
+	// Protect reports whether the descriptor is now exempt from the VPN.
+	Protect(fd int32) bool
+}
+
+// Session is one tunnel that is up over a TUN descriptor the app established.
+//
+// The app owns the Android side of it (VpnService, routes, DNS, the foreground
+// notification); this owns the wireguard-go device, which is the part that has
+// to be Go.
+type Session struct {
+	session  *wireguard.Session
+	endpoint string
+	started  time.Time
+	stop     chan struct{}
+
+	mu     sync.Mutex
+	closed bool
+}
+
+// Connect attaches a wireguard-go device to an established TUN descriptor and
+// points it at one WARP endpoint.
+//
+// fd is a detached Android TUN descriptor: ownership passes to Go here, and the
+// device closes it when the session is closed. endpoint is "ip:port" chosen for
+// the wanted country; protect may be nil, in which case the caller has excluded
+// the app from its own VPN instead.
+//
+// It returns as soon as the device is up: the handshake starts with the first
+// packet and is reported by Status, because an edge that does not answer after
+// connecting is still a connection the user can see and stop.
+func (c *Controller) Connect(fd int32, endpoint string, protect Protector) (*Session, error) {
+	c.mu.Lock()
+	params, err := c.paramsLocked()
+	c.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+
+	cand, err := parseEndpoint(endpoint)
+	if err != nil {
+		return nil, err
+	}
+
+	dev, err := wireguard.OpenTunnelDevice(int(fd))
+	if err != nil {
+		return nil, err
+	}
+
+	// A nil bind means the kernel's own UDP sockets, wrapped by the same
+	// handshake watcher the probes use.
+	live, err := wireguard.NewSessionOnDevice(dev, params, cand.AddrPort(), nil)
+	if err != nil {
+		// newSession closes the device on its error paths, and that close owns
+		// the tun as well: closing it here would close the descriptor twice.
+		return nil, err
+	}
+
+	s := &Session{
+		session:  live,
+		endpoint: cand.AddrPort().String(),
+		started:  time.Now(),
+		stop:     make(chan struct{}),
+	}
+	if protect != nil {
+		go s.keepProtected(protect)
+	}
+	return s, nil
+}
+
+// Status is the JSON the app polls: whether the edge confirmed the tunnel, for
+// how long, and how much crossed it.
+func (s *Session) Status() string {
+	now := time.Now()
+	stats := s.session.Stats()
+
+	var handshakeAge int64
+	if !stats.HandshakeAt.IsZero() {
+		handshakeAge = now.Sub(stats.HandshakeAt).Milliseconds()
+		if handshakeAge < 0 {
+			handshakeAge = 0
+		}
+	}
+
+	out := struct {
+		Connected      bool   `json:"connected"`
+		Endpoint       string `json:"endpoint,omitempty"`
+		UptimeMs       int64  `json:"uptime_ms"`
+		HandshakeAgeMs int64  `json:"handshake_age_ms,omitempty"`
+		RxBytes        int64  `json:"rx_bytes"`
+		TxBytes        int64  `json:"tx_bytes"`
+	}{
+		Connected:      stats.Up,
+		Endpoint:       s.endpoint,
+		UptimeMs:       now.Sub(s.started).Milliseconds(),
+		HandshakeAgeMs: handshakeAge,
+		RxBytes:        stats.RxBytes,
+		TxBytes:        stats.TxBytes,
+	}
+
+	encoded, err := marshal(out)
+	if err != nil {
+		return `{"connected":false}`
+	}
+	return encoded
+}
+
+// Close takes the tunnel down. The TUN descriptor goes with it, so the app must
+// have detached it and closed its own VpnService interface afterwards.
+func (s *Session) Close() error {
+	if s == nil {
+		return nil
+	}
+
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return nil
+	}
+	s.closed = true
+	close(s.stop)
+	s.mu.Unlock()
+
+	return s.session.Close()
+}
+
+// keepProtected re-applies socket protection while the tunnel lives.
+//
+// The first sockets appear during device.Up, so the first second is polled
+// quickly; afterwards only a roaming event opens new ones. A missed socket is
+// not fatal — the tunnel keeps retrying — but until it is exempt its packets
+// loop back into the TUN, so the sooner the better.
+func (s *Session) keepProtected(protect Protector) {
+	delay := 50 * time.Millisecond
+	for {
+		s.session.ProtectSockets(func(fd int32) bool { return protect.Protect(fd) })
+
+		select {
+		case <-s.stop:
+			return
+		case <-time.After(delay):
+		}
+		if delay < 5*time.Second {
+			delay *= 2
+		}
+	}
+}
+
 // JudgeTrace parses a cdn-cgi/trace body the app fetched through the VPN and
 // compares it with the wanted country. It is the Android way of answering "may
 // I show this flag?" without a second tunnel.
