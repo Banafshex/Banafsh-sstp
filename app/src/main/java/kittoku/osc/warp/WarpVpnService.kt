@@ -150,7 +150,9 @@ internal class WarpVpnService : VpnService() {
 
     private suspend fun runTunnel() {
         active.set(true)
-        isRunning = true
+        // Not "running" until a session actually carries traffic: the home
+        // screen and the tile read this flag.
+        isRunning = false
 
         try {
             val vpnPermission = VpnService.prepare(this)
@@ -220,6 +222,7 @@ internal class WarpVpnService : VpnService() {
 
             val live = best ?: throw IllegalStateException(getString(R.string.bs_warp_no_handshake))
             session = live
+            isRunning = true
 
             update(
                 if (bestTrace.accepted) {
@@ -272,6 +275,9 @@ internal class WarpVpnService : VpnService() {
         // the device closes, or the number is reused for something else and the
         // tunnel dies later with a closed-socket error.
         val fd = descriptor.detachFd()
+        // From here the descriptor is Go's; keeping the object around would only
+        // invite a close() on something that was already handed over.
+        tun = null
         return try {
             WarpCore.connect(core, fd, candidate.address, AndroidProtector()).also {
                 log("session opened on ${candidate.address} (fd $fd)")
