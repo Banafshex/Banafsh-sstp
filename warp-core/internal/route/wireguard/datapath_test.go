@@ -180,64 +180,78 @@ func TestTraceThroughLocalPeer(t *testing.T) {
 // TestRunnerConnectsAndVerifies covers the engine seam: a right country is a
 // success and hands over an open tunnel, a wrong one is a failure that must not
 // leak the data path.
+//
+// Every case gets its own edge. Sharing one would mean several handshakes from
+// the same address within milliseconds, which is not what a reconnect looks like
+// and which the reference implementation is entitled to throttle.
 func TestRunnerConnectsAndVerifies(t *testing.T) {
-	r := newRig(t, traceAnswer)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	newRunner := func(country string, onRoute func(Route)) *Runner {
-		base := r.tracer()
-		return &Runner{
-			Params:     base.Params,
-			Pick:       func(context.Context) (endpoints.Candidate, error) { return r.candidate(), nil },
-			VerifyURL:  base.VerifyURL,
-			Country:    country,
-			Opener:     netstackOpener,
-			LocalAddrs: base.LocalAddrs,
-			DNSServers: base.DNSServers,
-			OnRoute:    onRoute,
-		}
-	}
-
 	// Wrong stage names must be refused: the engine would otherwise believe a
-	// MASQUE attempt succeeded because a WireGuard tunnel came up.
-	if err := newRunner("DE", nil).Try(ctx, "masque_h3"); err == nil {
+	// MASQUE attempt succeeded because a WireGuard tunnel came up. The stage is
+	// checked before anything else, so no endpoint and no data path are needed.
+	if err := (&Runner{}).Try(ctx, "masque_h3"); err == nil {
 		t.Fatal("a foreign stage must not be reported as a success")
 	}
 
-	// No consumer: the tunnel is opened, verified and closed again.
-	if err := newRunner("DE", nil).Try(ctx, "wireguard"); err != nil {
-		t.Fatalf("stage check: %v", err)
+	newRunner := func(t *testing.T, r *rig, country string, onRoute func(Route)) *Runner {
+		t.Helper()
+		base := r.tracer()
+		return &Runner{
+			Params:           base.Params,
+			Pick:             func(context.Context) (endpoints.Candidate, error) { return r.candidate(), nil },
+			VerifyURL:        base.VerifyURL,
+			Country:          country,
+			Opener:           netstackOpener,
+			LocalAddrs:       base.LocalAddrs,
+			DNSServers:       base.DNSServers,
+			HandshakeTimeout: 5 * time.Second,
+			OnRoute:          onRoute,
+		}
 	}
 
-	// The wrong country fails the attempt (the engine then retries elsewhere).
-	err := newRunner("NL", nil).Try(ctx, "wireguard")
-	if err == nil || !strings.Contains(err.Error(), "exit check failed") {
-		t.Fatalf("a wrong exit country must fail: %v", err)
-	}
+	t.Run("stage check", func(t *testing.T) {
+		r := newRig(t, traceAnswer)
+		// No consumer: the tunnel is opened, verified and closed again.
+		if err := newRunner(t, r, "DE", nil).Try(ctx, "wireguard"); err != nil {
+			t.Fatalf("stage check: %v", err)
+		}
+	})
 
-	// A handing-over attempt keeps the tunnel usable afterwards.
-	var handed Route
-	if err := newRunner("DE", func(got Route) { handed = got }).Try(ctx, "wireguard"); err != nil {
-		t.Fatalf("handover: %v", err)
-	}
-	if handed.Session == nil || handed.Tunnel.Dial == nil {
-		t.Fatal("the route was not handed over")
-	}
-	defer func() { _ = handed.Session.Close() }()
-	if handed.Verdict.Verdict != endpoints.VerdictVerified {
-		t.Fatalf("verdict = %+v", handed.Verdict)
-	}
+	t.Run("wrong country fails", func(t *testing.T) {
+		r := newRig(t, traceAnswer)
+		err := newRunner(t, r, "NL", nil).Try(ctx, "wireguard")
+		if err == nil || !strings.Contains(err.Error(), "exit check failed") {
+			t.Fatalf("a wrong exit country must fail: %v", err)
+		}
+	})
 
-	// The tunnel that was handed over must still carry traffic.
-	trace, err := handed.Tunnel.Fetch(ctx, "http://"+rigEdgeAddr+rigTracePath)
-	if err != nil {
-		t.Fatalf("fetch through the handed-over tunnel: %v", err)
-	}
-	if trace.Loc != "DE" {
-		t.Fatalf("loc = %q after the handover", trace.Loc)
-	}
+	t.Run("handover keeps the tunnel", func(t *testing.T) {
+		r := newRig(t, traceAnswer)
+
+		var handed Route
+		if err := newRunner(t, r, "DE", func(got Route) { handed = got }).Try(ctx, "wireguard"); err != nil {
+			t.Fatalf("handover: %v", err)
+		}
+		if handed.Session == nil || handed.Tunnel.Dial == nil {
+			t.Fatal("the route was not handed over")
+		}
+		defer func() { _ = handed.Session.Close() }()
+
+		if handed.Verdict.Verdict != endpoints.VerdictVerified {
+			t.Fatalf("verdict = %+v", handed.Verdict)
+		}
+
+		// The tunnel that was handed over must still carry traffic.
+		trace, err := handed.Tunnel.Fetch(ctx, "http://"+rigEdgeAddr+rigTracePath)
+		if err != nil {
+			t.Fatalf("fetch through the handed-over tunnel: %v", err)
+		}
+		if trace.Loc != "DE" {
+			t.Fatalf("loc = %q after the handover", trace.Loc)
+		}
+	})
 }
 
 // TestTraceFailsFastOnSilentEndpoint: a dead endpoint must cost one handshake
