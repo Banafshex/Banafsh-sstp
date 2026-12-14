@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/Banafshex/Banafsh-sstp/warp-core/internal/config"
@@ -32,6 +33,9 @@ func probeCmd(args []string) {
 	limit := fs.Int("limit", 16, "maximum number of endpoints to probe")
 	concurrency := fs.Int("concurrency", 8, "parallel handshakes")
 	timeout := fs.Duration("timeout", 3*time.Second, "timeout per handshake")
+	trace := fs.Bool("trace", false, "after the handshakes, read cdn-cgi/trace inside the tunnel (L1)")
+	traceLimit := fs.Int("trace-limit", 3, "how many of the fastest endpoints get the L1 check")
+	traceTimeout := fs.Duration("trace-timeout", 10*time.Second, "timeout per L1 check")
 	fs.Parse(args)
 
 	cfg := config.Default()
@@ -121,6 +125,68 @@ func probeCmd(args []string) {
 
 	fmt.Printf("\n%d/%d alive in %s\n", len(alive), len(cands), elapsed.Round(time.Millisecond))
 	if len(alive) == 0 {
+		os.Exit(1)
+	}
+
+	if !*trace {
+		return
+	}
+
+	// L1: the handshake only says the edge is alive. The trace request is what
+	// says the traffic really left through WARP and which country sites will
+	// see — the only measurement allowed to put a country in the UI.
+	limitTrace := *traceLimit
+	if limitTrace <= 0 || limitTrace > len(alive) {
+		limitTrace = len(alive)
+	}
+	verifyURL := cfg.Endpoints.VerifyURL
+	if verifyURL == "" {
+		verifyURL = wireguard.DefaultVerifyURL
+	}
+
+	tracer := &wireguard.Tracer{
+		Params: wireguard.Params{
+			PrivateKey:    id.PrivateKey,
+			PeerPublicKey: dev.PeerPublicKey,
+			MTU:           cfg.Warp.WG.MTU,
+			KeepaliveS:    cfg.Warp.WG.KeepaliveS,
+		},
+		VerifyURL: verifyURL,
+		Timeout:   *traceTimeout,
+	}
+
+	want := *country
+	if want == "" {
+		want = endpoints.CountryAuto
+	}
+
+	fmt.Printf("trace (L1)     : %d endpoint(s), url %s, wanted %s\n", limitTrace, verifyURL, want)
+
+	verified := 0
+	for i := 0; i < limitTrace; i++ {
+		tctx, cancel := context.WithTimeout(context.Background(), *traceTimeout)
+		cand, verdict, err := endpoints.Verify(tctx, tracer, alive[i], want, time.Now())
+		cancel()
+
+		if err != nil {
+			fmt.Printf("  fail   %-34s %v\n", alive[i].Key(), shortErr(err))
+			continue
+		}
+		if verdict.OK() {
+			verified++
+		}
+		fmt.Printf("  %-6s %-34s loc=%-2s colo=%-3s warp=%-3s %s\n",
+			strings.ToUpper(string(verdict.Verdict)),
+			cand.Key(),
+			orDash(cand.Loc),
+			orDash(cand.Colo),
+			orDash(verdict.Warp),
+			verdict.Reason,
+		)
+	}
+
+	fmt.Printf("\n%d/%d verified through the tunnel\n", verified, limitTrace)
+	if verified == 0 {
 		os.Exit(1)
 	}
 }
