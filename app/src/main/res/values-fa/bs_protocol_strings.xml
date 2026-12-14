@@ -22,4 +22,5 @@
     <string name="bs_warp_no_endpoint">الان هیچ نقطه پایانی در دسترس WARP نیست</string>
     <string name="bs_warp_no_tun">ساخت رابط تونل ممکن نشد</string>
     <string name="bs_warp_traffic">%1$s دریافت · %2$s ارسال</string>
+    <string name="bs_warp_exit_auto">لبه کلادفلر · خودکار</string>
 </resources>

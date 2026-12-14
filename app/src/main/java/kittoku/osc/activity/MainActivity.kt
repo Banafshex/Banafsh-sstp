@@ -756,7 +756,11 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (getStringPrefValue(OscPrefKey.HOME_HOSTNAME, prefs).isEmpty()) {
+        // WARP has no server to pick: the core ranks Cloudflare's edge itself, so
+        // an empty host is the normal state for it and must not stop the button.
+        if (ProtocolSwitch.get(this) != Protocol.WARP &&
+            getStringPrefValue(OscPrefKey.HOME_HOSTNAME, prefs).isEmpty()
+        ) {
             Toast.makeText(this, R.string.bs_connect_pick_server, Toast.LENGTH_LONG).show()
             return
         }

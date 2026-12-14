@@ -26,4 +26,5 @@
     <string name="bs_warp_no_endpoint">No reachable WARP endpoint right now</string>
     <string name="bs_warp_no_tun">Could not create the tunnel interface</string>
     <string name="bs_warp_traffic">%1$s down · %2$s up</string>
+    <string name="bs_warp_exit_auto">Cloudflare edge · automatic</string>
 </resources>

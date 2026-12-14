@@ -82,6 +82,11 @@
 - `WarpVpnService` (fd + `protect()`)، `WarpBridge`، `Protocol.WARP`، چیپ کشور، نشان مسیر، صفحهٔ لاگ
 - رشته‌های `values/` و `values-fa/`، آیکن/وضعیت، foreground service
 - **پذیرش:** چک‌لیست `05-test-plan.md` §۶ بندهای ۱، ۳، ۴، ۵، ۶، ۷ + APK نصب‌شده روی گوشی با WARP/WG و بدون رگرسیون SSTP/L2TP
+- **پیشرفت:** AAR (`warp-android-aar.yml`، و ساخت همان AAR داخل `main.yml` تا APK تک‌دکمه‌ای بماند) ✅؛
+  `WarpCore.kt` تنها جایی که کلاس‌های تولیدشده را لمس می‌کند ✅؛ `WarpVpnService` با fd از `detachFd()`،
+  `VpnService.protect` برای سوکت‌های wireguard-go، trace از داخل تونل + `JudgeTrace` ✅؛ `Protocol.WARP`
+  در همان سوییچ اتصال ✅. **باقی‌مانده:** صفحهٔ کشور خروجی (`WarpCountryActivity`)، نشان
+  تأیید/نامشخص روی کارت خانه، صفحهٔ لاگ
 
 ### F5 — MASQUE (H3 + H2) + سوئیچ خودکار
 
