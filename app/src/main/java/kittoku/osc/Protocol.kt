@@ -8,10 +8,11 @@ import androidx.core.content.ContextCompat
 import kittoku.osc.service.ACTION_VPN_CONNECT
 import kittoku.osc.service.ACTION_VPN_DISCONNECT
 import kittoku.osc.service.SstpVpnService
+import kittoku.osc.warp.WarpVpnService
 
 
 /** The tunnel engines behind the services. */
-internal enum class Engine { SSTP, L2TP }
+internal enum class Engine { SSTP, L2TP, WARP }
 
 /**
  * The services the app can connect with. The choice lives in the "banafsh_ui" preferences.
@@ -19,7 +20,11 @@ internal enum class Engine { SSTP, L2TP }
  */
 internal enum class Protocol(val id: String, val engine: Engine, val listKey: String, val nameRes: Int, val descRes: Int) {
     L2TP("l2tp", Engine.L2TP, "l2tp", R.string.bs_protocol_l2tp, R.string.bs_protocol_l2tp_desc),
-    SSTP("sstp", Engine.SSTP, "sstp", R.string.bs_protocol_sstp, R.string.bs_protocol_sstp_desc);
+    SSTP("sstp", Engine.SSTP, "sstp", R.string.bs_protocol_sstp, R.string.bs_protocol_sstp_desc),
+
+    // WARP has no server list of its own: the Go core ranks Cloudflare's edge
+    // addresses with real handshakes, and a country is a preference, not a host.
+    WARP("warp", Engine.WARP, "warp", R.string.bs_protocol_warp, R.string.bs_protocol_warp_desc);
 
     companion object {
         // L2TP/IPsec is the default; anything unknown (including the removed SoftEther modes) falls back to it.
@@ -46,12 +51,14 @@ internal object ProtocolSwitch {
     private fun running(engine: Engine): Boolean = when (engine) {
         Engine.SSTP -> SstpVpnService.isRunning
         Engine.L2TP -> L2tpBridge.isRunning()
+        Engine.WARP -> WarpVpnService.isRunning
     }
 
     private fun stop(app: Context, engine: Engine) {
         when (engine) {
             Engine.SSTP -> stopSstp(app)
             Engine.L2TP -> L2tpBridge.disconnect(app)
+            Engine.WARP -> WarpVpnService.disconnect(app)
         }
     }
 
@@ -106,6 +113,8 @@ internal object ProtocolSwitch {
             )
 
             Engine.L2TP -> L2tpBridge.connect(app)
+
+            Engine.WARP -> WarpVpnService.connect(app)
         }
     }
 

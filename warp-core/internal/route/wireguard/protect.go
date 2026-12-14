@@ -1,7 +1,5 @@
 package wireguard
 
-import "golang.zx2c4.com/wireguard/conn"
-
 // ProtectSockets hands the descriptors of the UDP sockets the device is using to
 // protect, and reports how many were accepted.
 //
@@ -10,7 +8,7 @@ import "golang.zx2c4.com/wireguard/conn"
 // exempt: on Android that is VpnService.protect(fd), and the fd has to come from
 // the socket wireguard-go opened. The bind exposes it through
 // conn.PeekLookAtSocketFd (conn/boundif_android.go), which is the documented
-// reason that interface exists.
+// reason that interface exists; watchBind forwards it.
 //
 // The caller repeats this call: the device opens new sockets whenever the
 // endpoint changes, so a single protect would only cover the first one.
@@ -19,13 +17,8 @@ func (s *Session) ProtectSockets(protect func(fd int32) bool) int {
 		return 0
 	}
 
-	peek, ok := s.bind.(conn.PeekLookAtSocketFd)
-	if !ok {
-		return 0
-	}
-
 	protected := 0
-	for _, peekFD := range []func() (int, error){peek.PeekLookAtSocketFd4, peek.PeekLookAtSocketFd6} {
+	for _, peekFD := range []func() (int, error){s.bind.PeekLookAtSocketFd4, s.bind.PeekLookAtSocketFd6} {
 		fd, found := safePeekFD(peekFD)
 		if !found {
 			continue

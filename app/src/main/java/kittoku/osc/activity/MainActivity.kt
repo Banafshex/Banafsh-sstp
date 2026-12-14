@@ -683,6 +683,10 @@ class MainActivity : AppCompatActivity() {
 
     // A server picked from the list of one service is not offered to the other one.
     private fun serverMatchesService(): Boolean {
+        // WARP is not reached through a server of ours: the core ranks
+        // Cloudflare's edge, so there is no list to match and nothing to ask for.
+        if (ProtocolSwitch.get(this) == Protocol.WARP) return true
+
         val marker = uiPrefs.getString("server_list", null) ?: return true
         return marker == ProtocolSwitch.get(this).listKey
     }

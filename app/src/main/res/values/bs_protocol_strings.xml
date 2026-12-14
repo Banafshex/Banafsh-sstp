@@ -12,4 +12,18 @@
     <string name="bs_choose_again_body">The server you had was picked for the other service. Each service has its own server list, so pick a server for %1$s.</string>
     <string name="bs_choose_again_button">Choose server</string>
     <string name="bs_later">Later</string>
+    <string name="bs_protocol_warp" translatable="false">WARP</string>
+    <string name="bs_protocol_warp_desc">Cloudflare WARP. Often works where other tunnels are blocked, and it needs no server of ours.</string>
+    <string name="bs_warp_session" translatable="false">Banafsh WARP</string>
+    <string name="bs_warp_registering">Registering this device with WARP…</string>
+    <string name="bs_warp_probing">Finding a reachable WARP endpoint…</string>
+    <string name="bs_warp_connecting">Connecting to %1$s…</string>
+    <string name="bs_warp_connected">Connected · %1$s</string>
+    <string name="bs_warp_unverified">Tunnel is up, country not confirmed: %1$s</string>
+    <string name="bs_warp_failed">WARP failed: %1$s</string>
+    <string name="bs_warp_disconnected">WARP disconnected</string>
+    <string name="bs_warp_disconnect">Disconnect</string>
+    <string name="bs_warp_no_endpoint">No reachable WARP endpoint right now</string>
+    <string name="bs_warp_no_tun">Could not create the tunnel interface</string>
+    <string name="bs_warp_traffic">%1$s down · %2$s up</string>
 </resources>

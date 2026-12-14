@@ -10,4 +10,16 @@
     <string name="bs_choose_again_body">سروری که داشتی برای سرویس دیگر انتخاب شده بود. هر سرویس لیست سرور مخصوص خودش را دارد، پس برای %1$s یک سرور انتخاب کن.</string>
     <string name="bs_choose_again_button">انتخاب سرور</string>
     <string name="bs_later">بعداً</string>
+    <string name="bs_protocol_warp_desc">WARP کلادفلر. معمولاً جایی کار می‌کند که تونل‌های دیگر بسته‌اند و به سرور خودمان نیاز ندارد.</string>
+    <string name="bs_warp_registering">در حال ثبت این دستگاه در WARP…</string>
+    <string name="bs_warp_probing">در حال پیدا کردن یک نقطه پایانی در دسترس WARP…</string>
+    <string name="bs_warp_connecting">در حال اتصال به %1$s…</string>
+    <string name="bs_warp_connected">متصل · %1$s</string>
+    <string name="bs_warp_unverified">تونل برپاست، کشور تأیید نشد: %1$s</string>
+    <string name="bs_warp_failed">اتصال WARP ناموفق بود: %1$s</string>
+    <string name="bs_warp_disconnected">WARP قطع شد</string>
+    <string name="bs_warp_disconnect">قطع اتصال</string>
+    <string name="bs_warp_no_endpoint">الان هیچ نقطه پایانی در دسترس WARP نیست</string>
+    <string name="bs_warp_no_tun">ساخت رابط تونل ممکن نشد</string>
+    <string name="bs_warp_traffic">%1$s دریافت · %2$s ارسال</string>
 </resources>
