@@ -66,6 +66,11 @@ android {
 
 dependencies {
     implementation project(':l2tp-core')
+
+    // The Go core of WARP (warp-core), built by gomobile into an AAR.
+    // CI produces it before Gradle runs (see .github/workflows/main.yml); a
+    // local build needs app/libs/warp-core.aar from warp-android-aar.yml.
+    implementation files('libs/warp-core.aar')
     implementation 'androidx.core:core-ktx:1.16.0'
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation "androidx.documentfile:documentfile:1.1.0"

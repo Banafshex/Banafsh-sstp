@@ -14,3 +14,6 @@ __pycache__/
 warp-core/dev-data/
 warp-core/**/*.aar
 warp-core/warp.json
+
+# gomobile output (built by CI, never committed)
+/app/libs/

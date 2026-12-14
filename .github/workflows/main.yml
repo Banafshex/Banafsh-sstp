@@ -8,13 +8,82 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: false
+
+      # The WARP core ships as a gomobile AAR, and Gradle needs it in app/libs
+      # before it configures the app module. It is built here instead of being
+      # fetched from the warp-android-aar run so that this workflow has no
+      # cross-run dependency: one button, one artifact, one answer.
+      - name: Resolve the Go modules with the binding package
+        working-directory: warp-core
+        run: |
+          cat > tools_gomobile.go <<'EOF'
+          //go:build tools
+
+          package tools
+
+          import _ "golang.org/x/mobile/bind"
+          EOF
+          go get golang.org/x/mobile/bind@latest
+          go mod tidy
+
+      - name: Install gomobile
+        working-directory: warp-core
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Locate the Android NDK
+        run: |
+          set -u
+          root="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+          if [ -z "$root" ] || [ ! -d "$root" ]; then
+            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            root=$(ls -d "$sdk"/ndk/* 2>/dev/null | sort -V | tail -1)
+          fi
+          if [ -z "${root:-}" ] || [ ! -d "$root" ]; then
+            echo "::error title=no Android NDK::the runner has no NDK, so the WARP core cannot be built and app/libs/warp-core.aar stays missing"
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=$root" >> "$GITHUB_ENV"
+          echo "using NDK: $root"
+
+      - name: Build the WARP core (warp-core.aar)
+        working-directory: warp-core
+        run: |
+          gomobile init
+          mkdir -p ../app/libs
+          set +e
+          out=$(gomobile bind \
+                  -target=android/arm64,android/arm \
+                  -androidapi 23 \
+                  -javapkg=kittoku.osc.warp \
+                  -o ../app/libs/warp-core.aar \
+                  ./mobile 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          if [ $rc -ne 0 ]; then
+            msg=$(printf '%s' "$out" | tail -c 1500 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=gomobile bind failed::$msg"
+            exit 1
+          fi
+          ls -l ../app/libs/warp-core.aar
+
       - uses: gradle/actions/setup-gradle@v4
+
       - run: chmod +x gradlew
+
       - run: ./gradlew assembleDebug
+
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
