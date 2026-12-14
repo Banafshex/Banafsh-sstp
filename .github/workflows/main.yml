@@ -90,21 +90,15 @@ jobs:
           set -u
           aar=app/libs/warp-core.aar
           ls -l "$aar" || exit 0
-          listing=$(unzip -l "$aar" 2>&1 | head -40)
-          echo "$listing"
-          msg=$(printf '%s' "$listing" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
-          echo "::notice title=aar contents::$msg"
-          set +e
           rm -rf /tmp/aar && mkdir -p /tmp/aar
           unzip -q -o "$aar" -d /tmp/aar 2>&1 | tail -5
-          if [ -f /tmp/aar/classes.jar ]; then
-            cls=$(unzip -l /tmp/aar/classes.jar 2>&1 | head -60)
-          else
-            cls="no classes.jar in the aar"
-          fi
-          echo "$cls"
-          msg=$(printf '%s' "$cls" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
-          echo "::notice title=classes.jar::$msg"
+          report=$(unzip -l "$aar" 2>&1 | head -20)
+          for c in Mobile Controller Protector Session; do
+            report="$report"$'\n'"--- $c"$'\n'"$(javap -classpath /tmp/aar/classes.jar "kittoku.osc.warp.mobile.$c" 2>&1)"
+          done
+          echo "$report"
+          msg=$(printf '%s' "$report" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=warp core binding::$msg"
 
       - name: Build the app
         run: |

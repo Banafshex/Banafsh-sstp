@@ -39,11 +39,11 @@ internal object WarpCore {
     fun setCountry(controller: Controller, code: String) = controller.setCountry(code)
 
     /** Ranks the built-in seed pool with real handshakes; no directory needed. */
-    fun probeSeed(controller: Controller, limit: Int): String = controller.probeSeed(limit)
+    fun probeSeed(controller: Controller, limit: Int): String = controller.probeSeed(limit.toLong())
 
     /** Ranks a downloaded endpoint directory the app already holds. */
     fun probeDirectory(controller: Controller, directory: String, limit: Int): String =
-        controller.probeDirectory(directory.toByteArray(Charsets.UTF_8), limit)
+        controller.probeDirectory(directory.toByteArray(Charsets.UTF_8), limit.toLong())
 
     /**
      * Wraps an established TUN descriptor and points it at one endpoint.
