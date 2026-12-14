@@ -8,11 +8,19 @@ import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kittoku.osc.R
 import kittoku.osc.activity.MainActivity
+import kittoku.osc.preference.OscPrefKey
+import kittoku.osc.preference.accessor.getIntPrefValue
+import kittoku.osc.preference.accessor.getStringPrefValue
+import kittoku.osc.warp.mobile.Controller
 import kittoku.osc.warp.mobile.Protector
 import kittoku.osc.warp.mobile.Session
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +33,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -37,9 +48,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Everything that decides what to connect to and what a trace answer means lives
  * in the Go core, where it can be tested without a phone.
  *
- * Country claims are deliberately conservative: the tunnel can be up while the
- * exit country is unconfirmed, and then the notification says so instead of
- * showing a flag it cannot back with `cdn-cgi/trace`.
+ * Two rules shape the flow below, both from a failed attempt being silent:
+ *
+ *  - a connection is only called successful when a handshake came back *and*
+ *    cdn-cgi/trace fetched through the tunnel agrees, so an endpoint that never
+ *    answers is replaced by the next one instead of leaving a dead tunnel;
+ *  - every step writes one line to [logFile], and a failure is shown as a toast
+ *    and a notification that stays, because the foreground notification is
+ *    removed the moment the service stops and would otherwise take the only
+ *    explanation with it.
  */
 internal class WarpVpnService : VpnService() {
 
@@ -57,19 +74,21 @@ internal class WarpVpnService : VpnService() {
         var lastStatus: String = ""
             private set
 
+        private const val TAG = "BanafshWarp"
         private const val CHANNEL_ID = "WARP_STATUS"
         private const val NOTIFICATION_ID = 5
 
-        // WARP's inside address. The same value the core uses for its packets,
-        // and the one the official client is handed.
+        // WARP's inside address and the resolver it hands out. The same values
+        // the official client uses.
         private const val TUN_ADDRESS = "172.16.0.2"
         private const val TUN_DNS = "1.1.1.1"
         private const val TUN_MTU = 1280
 
         private const val TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
-        private const val TRACE_ATTEMPTS = 5
-        private const val TRACE_TIMEOUT_MS = 8000
+        private const val TRACE_ATTEMPTS = 4
+        private const val TRACE_TIMEOUT_MS = 5000
         private const val ENDPOINT_LIMIT = 6
+        private const val HANDSHAKE_WAIT_MS = 9000L
         private const val STATS_INTERVAL_MS = 2000L
 
         /** Starts the tunnel from anywhere in the app. */
@@ -88,31 +107,37 @@ internal class WarpVpnService : VpnService() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val main = Handler(Looper.getMainLooper())
     private val active = AtomicBoolean(false)
 
     private var worker: Job? = null
-    private var controller: kittoku.osc.warp.mobile.Controller? = null
+    private var controller: Controller? = null
     private var session: Session? = null
     private var tun: ParcelFileDescriptor? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_DISCONNECT) {
-            stopTunnel(getString(R.string.bs_warp_disconnected))
+            log("disconnect requested")
+            shutdown(getString(R.string.bs_warp_disconnected))
             return START_NOT_STICKY
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification(getString(R.string.bs_status_connecting)))
+        // A foreground service has to be announced before anything slow: the
+        // registration below can take seconds and would otherwise be killed.
+        startForeground(NOTIFICATION_ID, buildNotification(getString(R.string.bs_status_connecting), ongoing = true))
 
         if (worker?.isActive == true) {
             return START_STICKY
         }
+        log("connect requested")
         worker = scope.launch { runTunnel() }
         return START_STICKY
     }
 
     /** The user revoked the VPN permission, or the system took the tunnel away. */
     override fun onRevoke() {
-        stopTunnel(getString(R.string.bs_warp_disconnected))
+        log("VPN permission revoked")
+        shutdown(getString(R.string.bs_warp_disconnected))
     }
 
     override fun onDestroy() {
@@ -128,38 +153,79 @@ internal class WarpVpnService : VpnService() {
         isRunning = true
 
         try {
+            val vpnPermission = VpnService.prepare(this)
+            if (vpnPermission != null) {
+                // Without this the system call would return null later and the
+                // failure would look like a broken tunnel instead of a missing
+                // consent dialog.
+                throw IllegalStateException(getString(R.string.bs_warp_permission))
+            }
+
             val core = WarpCore.controller(warpDir().absolutePath)
             controller = core
+            log("core ${WarpCore.bindingVersion()} at ${warpDir().absolutePath}")
 
             if (!WarpCore.registered(core)) {
                 update(getString(R.string.bs_warp_registering))
-                WarpCore.register(core, false)
+                // Registration is an account, not a requirement: the WARP edge
+                // answers any key pair, and the core falls back to Cloudflare's
+                // public edge key when no device was ever registered. A blocked
+                // registration API must not be the end of the attempt.
+                runCatching { WarpCore.register(core, false) }
+                    .onSuccess { log("registration finished: registered=${WarpCore.registered(core)}") }
+                    .onFailure { log("registration failed, using the public edge key: ${it.message}") }
             }
 
             val country = countryPref()
             WarpCore.setCountry(core, country)
+            log("wanted country: $country")
 
-            update(getString(R.string.bs_warp_probing))
-            val endpoint = chooseEndpoint(core)
-                ?: throw IllegalStateException(getString(R.string.bs_warp_no_endpoint))
+            val candidates = candidates(core)
+            log("candidates: " + candidates.joinToString(", ") { it.address })
+            if (candidates.isEmpty()) {
+                throw IllegalStateException(getString(R.string.bs_warp_no_endpoint))
+            }
 
-            update(getString(R.string.bs_warp_connecting, endpoint.label))
-            val descriptor = establishTunnel()
-                ?: throw IllegalStateException(getString(R.string.bs_warp_no_tun))
-            tun = descriptor
+            var best: Session? = null
+            var bestTrace = WarpTrace.unknown
 
-            // detachFd hands the descriptor to Go: the VpnService must not close
-            // what the device will close, or the number is reused for something
-            // else and the tunnel dies with a closed-socket error much later.
-            val live = WarpCore.connect(core, descriptor.detachFd(), endpoint.address, AndroidProtector())
+            for (candidate in candidates) {
+                if (!active.get()) return
+
+                update(getString(R.string.bs_warp_connecting, candidate.label))
+                log("trying ${candidate.address}")
+                val live = open(core, candidate) ?: continue
+
+                val trace = confirm(live, country)
+                val handshook = trace != WarpTrace.unknown || parseWarpSessionStatus(live.status()).connected
+                log("${candidate.address}: handshake=$handshook verdict=${trace.verdict} ${trace.reason}")
+
+                if (!handshook) {
+                    // Nothing came back: this edge is not carrying anything, and
+                    // keeping the tunnel would show "connected" for a dead link.
+                    runCatching { live.close() }
+                    continue
+                }
+
+                if (best == null || trace.accepted) {
+                    best?.let { runCatching { it.close() } }
+                    best = live
+                    bestTrace = trace
+                } else {
+                    runCatching { live.close() }
+                }
+
+                if (trace.accepted) break
+            }
+
+            val live = best ?: throw IllegalStateException(getString(R.string.bs_warp_no_handshake))
             session = live
 
-            val trace = confirmThroughTunnel(live, country)
             update(
-                if (trace.accepted) {
-                    getString(R.string.bs_warp_connected, trace.loc.ifEmpty { endpoint.label })
+                if (bestTrace.accepted) {
+                    getString(R.string.bs_warp_connected, bestTrace.loc.ifEmpty { "WARP" })
                 } else {
-                    getString(R.string.bs_warp_unverified, trace.reason.ifEmpty { trace.verdict })
+                    getString(R.string.bs_warp_unverified, bestTrace.reason.ifEmpty { bestTrace.verdict })
                 }
             )
 
@@ -169,9 +235,10 @@ internal class WarpVpnService : VpnService() {
             }
         } catch (t: Throwable) {
             if (active.get()) {
-                update(getString(R.string.bs_warp_failed, t.message ?: t.javaClass.simpleName))
+                fail(t.message ?: t.javaClass.simpleName, t)
+            } else {
+                shutdown(null)
             }
-            stopTunnel(null)
         }
     }
 
@@ -183,7 +250,7 @@ internal class WarpVpnService : VpnService() {
      * WireGuard socket is kept out of it by [AndroidProtector] instead, which is
      * why the core protects every socket the device opens.
      */
-    private fun establishTunnel(): ParcelFileDescriptor? {
+    private fun establishTunnel(): ParcelFileDescriptor {
         val builder = Builder()
             .setSession(getString(R.string.bs_warp_session))
             .addAddress(TUN_ADDRESS, 32)
@@ -193,31 +260,42 @@ internal class WarpVpnService : VpnService() {
             .setBlocking(false)
 
         return builder.establish()
+            ?: throw IllegalStateException(getString(R.string.bs_warp_no_tun))
     }
 
-    private fun chooseEndpoint(core: kittoku.osc.warp.mobile.Controller): WarpEndpoint? {
-        // A downloaded directory is better ranked (it knows colo and country),
-        // but the seed pool is enough for a first run and needs no mirror.
-        val directory = File(warpDir(), "warp_endpoints.json")
-        val answer = if (directory.isFile) {
-            runCatching { WarpCore.probeDirectory(core, directory.readText(), ENDPOINT_LIMIT) }.getOrNull()
-        } else {
-            null
-        } ?: WarpCore.probeSeed(core, ENDPOINT_LIMIT)
+    /** Opens one tunnel over a fresh TUN, or null when the device refuses. */
+    private fun open(core: Controller, candidate: WarpEndpoint): Session? {
+        val descriptor = establishTunnel()
+        tun = descriptor
 
-        return parseWarpEndpoints(answer).firstOrNull()
+        // detachFd hands the descriptor to Go: the VpnService must not close what
+        // the device closes, or the number is reused for something else and the
+        // tunnel dies later with a closed-socket error.
+        val fd = descriptor.detachFd()
+        return try {
+            WarpCore.connect(core, fd, candidate.address, AndroidProtector()).also {
+                log("session opened on ${candidate.address} (fd $fd)")
+            }
+        } catch (t: Throwable) {
+            log("connect failed on ${candidate.address}: ${t.message}")
+            null
+        }
     }
 
     /**
      * Fetches cdn-cgi/trace through the tunnel and judges it in the core.
      *
-     * The request is also what starts the handshake: wireguard-go sends its
-     * initiation with the first packet, and the first packet is this one. That is
-     * why the attempts are spaced out instead of being one long timeout.
+     * The request is also the first packet: wireguard-go sends its initiation
+     * when the device has something to carry, and a tunnel that just came up has
+     * nothing else. That is why this loops with a short timeout instead of
+     * waiting on the handshake alone — the wait and the traffic are the same
+     * thing.
      */
-    private suspend fun confirmThroughTunnel(live: Session, country: String): WarpTrace {
+    private suspend fun confirm(live: Session, country: String): WarpTrace {
         var last = WarpTrace.unknown
-        repeat(TRACE_ATTEMPTS) {
+        val deadline = System.currentTimeMillis() + HANDSHAKE_WAIT_MS
+
+        while (System.currentTimeMillis() < deadline && active.get()) {
             val body = fetchTrace()
             if (body != null) {
                 last = parseWarpTrace(WarpCore.judgeTrace(body, country))
@@ -225,10 +303,12 @@ internal class WarpVpnService : VpnService() {
                     return last
                 }
             }
-            if (!active.get()) {
+            if (parseWarpSessionStatus(live.status()).connected && body != null) {
+                // Handshake done and an answer came back, but the verdict is not
+                // "verified": no point spending the remaining time on it.
                 return last
             }
-            delay(1500)
+            delay(1000)
         }
         return last
     }
@@ -251,16 +331,63 @@ internal class WarpVpnService : VpnService() {
                 opened.inputStream.bufferedReader().use { it.readText().take(8192) }
             }
         } catch (t: Throwable) {
+            log("trace request failed: ${t.javaClass.simpleName}: ${t.message}")
             null
         } finally {
             connection?.disconnect()
         }
     }
 
+    /**
+     * The endpoints to try, best first.
+     *
+     * A server picked in the list wins when it is an address the core can dial
+     * directly (the WARP list is a list of Cloudflare edges); otherwise the core
+     * ranks its seed pool with real handshakes and this uses that order.
+     */
+    private fun candidates(core: Controller): List<WarpEndpoint> {
+        val pinned = pinnedEndpoint()
+        if (pinned != null) {
+            log("pinned endpoint from the server list: ${pinned.address}")
+            return listOf(pinned) + probed(core).filter { it.address != pinned.address }
+        }
+        return probed(core)
+    }
+
+    private fun pinnedEndpoint(): WarpEndpoint? {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val host = getStringPrefValue(OscPrefKey.HOME_HOSTNAME, prefs).trim()
+        if (host.isEmpty()) return null
+
+        // Only a literal IPv4 address: the SSTP/L2TP lists hold host names, and
+        // dialing one of those as a WireGuard endpoint is never right.
+        val parts = host.split('.')
+        if (parts.size != 4) return null
+        if (parts.any { part -> part.toIntOrNull()?.let { it in 0..255 } != true }) return null
+
+        val port = getIntPrefValue(OscPrefKey.SSL_PORT, prefs)
+        return WarpEndpoint(host, if (port in 1..65535) port else 2408, "", 0)
+    }
+
+    private fun probed(core: Controller): List<WarpEndpoint> {
+        // A downloaded directory is better ranked (it knows colo and country),
+        // but the seed pool is enough for a first run and needs no mirror.
+        val directory = File(warpDir(), "warp_endpoints.json")
+        val answer = if (directory.isFile) {
+            runCatching { WarpCore.probeDirectory(core, directory.readText(), ENDPOINT_LIMIT) }.getOrNull()
+        } else {
+            null
+        } ?: WarpCore.probeSeed(core, ENDPOINT_LIMIT)
+
+        return parseWarpEndpoints(answer)
+    }
+
     private fun pollStats(live: Session) {
         val stats = parseWarpSessionStatus(live.status())
         if (stats.connected) {
-            update(
+            // Counters change every poll: they update the notification but stay
+            // out of the log, which is meant to be read by a person.
+            notifyQuietly(
                 getString(
                     R.string.bs_warp_traffic,
                     formatBytes(stats.rxBytes),
@@ -282,51 +409,101 @@ internal class WarpVpnService : VpnService() {
         isRunning = false
     }
 
-    private fun stopTunnel(message: String?) {
+    /** Normal stop: keeps a last line for the UI and takes the notification away. */
+    private fun shutdown(message: String?) {
         active.set(false)
         if (message != null) {
             lastStatus = message
         }
         closeTunnel()
         worker?.cancel()
+        stopForegroundCompat()
         scope.cancel()
+        stopSelf()
+    }
+
+    /** Failure: the reason has to outlive the service, or it is pointless. */
+    private fun fail(text: String, cause: Throwable?) {
+        log("FAILED: $text" + (cause?.let { " (${it.javaClass.name})" } ?: ""))
+
+        active.set(false)
+        lastStatus = text
+        main.post {
+            runCatching { Toast.makeText(this, text, Toast.LENGTH_LONG).show() }
+        }
+
+        closeTunnel()
+        worker?.cancel()
+        stopForegroundCompat()
+
+        // A plain notification, not the foreground one: it stays after stopSelf
+        // so the message is still there when the user looks at the phone.
+        runCatching { notificationManager().notify(NOTIFICATION_ID, buildNotification(text, ongoing = false)) }
+
+        scope.cancel()
+        stopSelf()
+    }
+
+    private fun stopForegroundCompat() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
             legacyStopForeground()
         }
-        stopSelf()
     }
-
-    // ---- plumbing --------------------------------------------------------------------------------
 
     @Suppress("DEPRECATION")
     private fun legacyStopForeground() {
         stopForeground(true)
     }
 
+    // ---- plumbing --------------------------------------------------------------------------------
+
     private fun warpDir(): File = File(filesDir, "warp").apply { mkdirs() }
+
+    /** Every step and every failure lands here; a bug report can quote it. */
+    private fun log(line: String) {
+        Log.i(TAG, line)
+        runCatching {
+            val stamp = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date())
+            File(warpDir(), "warp.log").appendText("$stamp $line\n")
+        }
+    }
 
     private fun countryPref(): String {
         val ui = getSharedPreferences("banafsh_ui", Context.MODE_PRIVATE)
         return ui.getString("warp_country", null) ?: "auto"
     }
 
+    private fun notifyQuietly(text: String) {
+        lastStatus = text
+        if (!active.get() && !isRunning) {
+            return
+        }
+        runCatching {
+            notificationManager().notify(NOTIFICATION_ID, buildNotification(text, ongoing = true))
+        }
+    }
+
     private fun update(text: String) {
+        if (text == lastStatus && isRunning) {
+            return
+        }
         lastStatus = text
         if (!active.get() && !isRunning) {
             // Stopping: do not resurrect the notification.
             return
         }
+        log(text)
         runCatching {
-            notificationManager().notify(NOTIFICATION_ID, buildNotification(text))
+            notificationManager().notify(NOTIFICATION_ID, buildNotification(text, ongoing = true))
         }
     }
 
     private fun notificationManager(): NotificationManager =
         getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    private fun buildNotification(text: String): Notification {
+    private fun buildNotification(text: String, ongoing: Boolean): Notification {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel(
                 CHANNEL_ID,
@@ -348,15 +525,20 @@ internal class WarpVpnService : VpnService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_baseline_vpn_lock_24)
             .setContentTitle(getString(R.string.bs_protocol_warp))
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOnlyAlertOnce(true)
-            .setOngoing(true)
+            .setOngoing(ongoing)
+            .setAutoCancel(!ongoing)
             .setContentIntent(open)
-            .addAction(0, getString(R.string.bs_warp_disconnect), stop)
-            .build()
+
+        if (ongoing) {
+            builder.addAction(0, getString(R.string.bs_warp_disconnect), stop)
+        }
+        return builder.build()
     }
 
     private fun formatBytes(bytes: Long): String {
@@ -368,7 +550,7 @@ internal class WarpVpnService : VpnService() {
             value /= 1024
             unit++
         }
-        return String.format("%.1f %s", value, units[unit])
+        return String.format(Locale.US, "%.1f %s", value, units[unit])
     }
 
     /**

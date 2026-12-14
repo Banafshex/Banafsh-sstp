@@ -27,4 +27,6 @@
     <string name="bs_warp_no_tun">Could not create the tunnel interface</string>
     <string name="bs_warp_traffic">%1$s down · %2$s up</string>
     <string name="bs_warp_exit_auto">Cloudflare edge · automatic</string>
+    <string name="bs_warp_permission">WARP needs the VPN permission: open the app and allow it</string>
+    <string name="bs_warp_no_handshake">No WARP endpoint answered</string>
 </resources>

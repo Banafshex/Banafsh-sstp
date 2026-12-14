@@ -14,9 +14,9 @@ internal fun listUrls(protocol: Protocol): List<String> {
     val paths = when (protocol) {
         Protocol.L2TP -> listOf("servers_l2tp.json")
         Protocol.SSTP -> listOf("servers_v2.json", "servers.json")
-        // WARP's endpoints are not a server list: the Go core ranks Cloudflare's
-        // edge addresses itself, so there is nothing to download here.
-        Protocol.WARP -> emptyList()
+        // WARP's "servers" are Cloudflare's own edge addresses: real addresses,
+        // no host names, and the port is the WireGuard one.
+        Protocol.WARP -> listOf("servers_warp.json")
     }
 
     val mirrors = listOf(

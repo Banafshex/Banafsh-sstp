@@ -327,6 +327,11 @@ func (c *Controller) Connect(fd int32, endpoint string, protect Protector) (*Ses
 	params, err := c.paramsLocked()
 	c.mu.Unlock()
 	if err != nil {
+		// The descriptor was detached before this call, so nobody else can
+		// close it: a leaked tun keeps the interface alive after the app stops.
+		if file := os.NewFile(uintptr(fd), "warp-tun"); file != nil {
+			_ = file.Close()
+		}
 		return nil, err
 	}
 
@@ -555,19 +560,31 @@ func (c *Controller) limitLocked(limit int) int {
 }
 
 // paramsLocked builds the tunnel keys from the stored identity and device.
+//
+// Without a registration it falls back to Cloudflare's public edge key: the WARP
+// mesh answers any client key pair, so a filtered network that cannot reach the
+// registration API still gets working tunnels. The identity is created and saved
+// here in that case, because a connection must not depend on Register()
+// succeeding first.
 func (c *Controller) paramsLocked() (wireguard.Params, error) {
-	id, err := identity.Load(c.dataDir)
+	id, err := c.identityLocked()
 	if err != nil {
-		return wireguard.Params{}, fmt.Errorf("warp: no identity yet: %w", err)
+		return wireguard.Params{}, fmt.Errorf("warp: creating an identity: %w", err)
 	}
-	device, err := register.LoadDevice(c.dataDir)
-	if err != nil {
-		return wireguard.Params{}, fmt.Errorf("warp: not registered yet: %w", err)
+	if !identity.Exists(c.dataDir) {
+		if err := identity.Save(c.dataDir, id); err != nil {
+			return wireguard.Params{}, fmt.Errorf("warp: storing the identity: %w", err)
+		}
+	}
+
+	peerKey := wireguard.DefaultPeerPublicKey
+	if device, err := register.LoadDevice(c.dataDir); err == nil && device.PeerPublicKey != "" {
+		peerKey = device.PeerPublicKey
 	}
 
 	return wireguard.Params{
 		PrivateKey:    id.PrivateKey,
-		PeerPublicKey: device.PeerPublicKey,
+		PeerPublicKey: peerKey,
 		MTU:           c.cfg.Warp.WG.MTU,
 		KeepaliveS:    c.cfg.Warp.WG.KeepaliveS,
 	}, nil

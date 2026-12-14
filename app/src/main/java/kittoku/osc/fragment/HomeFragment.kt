@@ -215,9 +215,10 @@ internal class HomeFragment : Fragment(R.layout.fragment_home) {
 
         // L2TP does not use the server's TCP port: only SSTP shows it.
         v.findViewById<TextView>(R.id.tvAddress).text = when {
-            // WARP is not reached through a server of ours: what it shows is
-            // where the exit is wanted, not a host the user picked.
-            protocol == Protocol.WARP -> getString(R.string.bs_warp_exit_auto)
+            // WARP is not reached through a server of ours: without a picked edge
+            // it shows the wanted exit, and with one it shows that edge.
+            protocol == Protocol.WARP && host.isEmpty() -> getString(R.string.bs_warp_exit_auto)
+            protocol == Protocol.WARP -> "$host:$port"
             host.isEmpty() -> getString(R.string.bs_no_server)
             protocol == Protocol.SSTP -> "$host:$port"
             else -> host

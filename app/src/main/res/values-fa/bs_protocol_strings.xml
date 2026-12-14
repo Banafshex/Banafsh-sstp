@@ -23,4 +23,6 @@
     <string name="bs_warp_no_tun">ساخت رابط تونل ممکن نشد</string>
     <string name="bs_warp_traffic">%1$s دریافت · %2$s ارسال</string>
     <string name="bs_warp_exit_auto">لبه کلادفلر · خودکار</string>
+    <string name="bs_warp_permission">WARP به اجازهٔ VPN نیاز دارد: برنامه را باز کن و اجازه بده</string>
+    <string name="bs_warp_no_handshake">هیچ نقطه پایانی WARP پاسخ نداد</string>
 </resources>

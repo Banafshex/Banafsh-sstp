@@ -255,8 +255,13 @@ class ServerListActivity : AppCompatActivity() {
 
     private fun readSeed(protocol: Protocol): String? {
         return try {
-            // L2TP keeps its own list; SSTP falls back to the short list older versions use.
-            val raw = if (protocol == Protocol.L2TP) R.raw.servers_l2tp else R.raw.servers
+            // L2TP keeps its own list; SSTP falls back to the short list older
+            // versions use; WARP is a short list of Cloudflare edges.
+            val raw = when (protocol) {
+                Protocol.L2TP -> R.raw.servers_l2tp
+                Protocol.WARP -> R.raw.servers_warp
+                else -> R.raw.servers
+            }
             resources.openRawResource(raw).bufferedReader(Charsets.UTF_8).use { it.readText() }
         } catch (e: Exception) {
             null

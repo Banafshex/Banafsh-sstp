@@ -7,6 +7,14 @@ import (
 	"strings"
 )
 
+// DefaultPeerPublicKey is Cloudflare's WARP edge key for the public endpoints.
+//
+// The WARP mesh answers a handshake from *any* client key pair: registration
+// hands out this same key plus an account, it is not what makes the tunnel work.
+// That is why a device whose registration API is blocked can still reach WARP
+// with a locally generated identity and this key.
+const DefaultPeerPublicKey = "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo="
+
 const (
 	// DefaultMTU is the WARP tunnel MTU. 1280 keeps every packet inside one
 	// QUIC datagram once MASQUE carries the same traffic.
