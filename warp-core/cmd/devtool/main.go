@@ -31,6 +31,8 @@ const usage = `devtool — development helper for warp-core (not shipped)
   devtool trace        -f trace.txt [-country DE|auto]
   devtool probe        [-data DIR] [-f warp_endpoints.json] [-country DE] [-limit 16] [-trace]
                          (-trace adds the L1 check: cdn-cgi/trace inside the tunnel)
+  devtool connect      [-data DIR] [-country DE|auto] [-f warp_endpoints.json] [-hold 20s]
+                         (rank, connect, verify through the tunnel; -no-verify skips trace)
 `
 
 func main() {
@@ -52,6 +54,8 @@ func main() {
 		traceCmd(os.Args[2:])
 	case "probe":
 		probeCmd(os.Args[2:])
+	case "connect":
+		connectCmd(os.Args[2:])
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 	default:

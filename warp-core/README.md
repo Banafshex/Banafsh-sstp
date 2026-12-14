@@ -64,6 +64,9 @@ go run ./cmd/devtool probe -data ./dev-data -limit 16 -concurrency 8
 
 # همان اسکن + خواندن cdn-cgi/trace داخل تونل (L1): loc/colo/warp و حکم «تأییدشده»
 go run ./cmd/devtool probe -data ./dev-data -limit 8 -trace -trace-limit 3 -country DE
+
+# کل زنجیره در یک پروسه: رتبه‌بندی با handshake، اتصال واقعی، trace داخل تونل
+go run ./cmd/devtool connect -data ./dev-data -limit 8 -country auto -hold 15s
 ```
 
 `devtool endpoints` فایل نمونه را با برچسب «SAMPLE» نشان می‌دهد؛ کشورهای داخل آن
