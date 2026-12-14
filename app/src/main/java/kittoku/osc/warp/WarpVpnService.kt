@@ -87,8 +87,12 @@ internal class WarpVpnService : VpnService() {
         private const val TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
         private const val TRACE_ATTEMPTS = 4
         private const val TRACE_TIMEOUT_MS = 5000
-        private const val ENDPOINT_LIMIT = 6
-        private const val HANDSHAKE_WAIT_MS = 9000L
+        private const val ENDPOINT_LIMIT = 24
+        private const val HANDSHAKE_WAIT_MS = 6000L
+        // An attempt is one interface plus one handshake wait: six is enough to
+        // cover the ports of a filtered network without making the user stare at
+        // "connecting" for minutes.
+        private const val MAX_ATTEMPTS = 6
         private const val STATS_INTERVAL_MS = 2000L
 
         /** Starts the tunnel from anywhere in the app. */
@@ -167,6 +171,7 @@ internal class WarpVpnService : VpnService() {
             controller = core
             log("core ${WarpCore.bindingVersion()} at ${warpDir().absolutePath}")
 
+            var registrationError: String? = null
             if (!WarpCore.registered(core)) {
                 update(getString(R.string.bs_warp_registering))
                 // Registration is an account, not a requirement: the WARP edge
@@ -175,7 +180,10 @@ internal class WarpVpnService : VpnService() {
                 // registration API must not be the end of the attempt.
                 runCatching { WarpCore.register(core, false) }
                     .onSuccess { log("registration finished: registered=${WarpCore.registered(core)}") }
-                    .onFailure { log("registration failed, using the public edge key: ${it.message}") }
+                    .onFailure {
+                        registrationError = it.message ?: it.javaClass.simpleName
+                        log("registration failed, using the public edge key: $registrationError")
+                    }
             }
 
             val country = countryPref()
@@ -190,8 +198,10 @@ internal class WarpVpnService : VpnService() {
 
             var best: Session? = null
             var bestTrace = WarpTrace.unknown
+            var tried = 0
 
-            for (candidate in candidates) {
+            for (candidate in candidates.take(MAX_ATTEMPTS)) {
+                tried++
                 if (!active.get()) return
 
                 update(getString(R.string.bs_warp_connecting, candidate.label))
@@ -220,7 +230,14 @@ internal class WarpVpnService : VpnService() {
                 if (trace.accepted) break
             }
 
-            val live = best ?: throw IllegalStateException(getString(R.string.bs_warp_no_handshake))
+            // Nothing answered. Say how many were tried, and carry the
+            // registration error along: on a filtered network that is usually
+            // the real reason, and it is the difference between "try again" and
+            // "this network blocks WARP".
+            val live = best ?: throw IllegalStateException(
+                getString(R.string.bs_warp_no_handshake, tried) +
+                    (registrationError?.let { getString(R.string.bs_warp_register_note, it) } ?: "")
+            )
             session = live
             isRunning = true
 
@@ -385,8 +402,47 @@ internal class WarpVpnService : VpnService() {
             null
         } ?: WarpCore.probeSeed(core, ENDPOINT_LIMIT)
 
-        return parseWarpEndpoints(answer)
+        val alive = parseWarpEndpoints(answer)
+        log("probe: ${alive.size} of $ENDPOINT_LIMIT endpoints answered a handshake")
+        if (alive.isNotEmpty()) {
+            return alive
+        }
+
+        // Silence from the probe is a hint, not a verdict: it ran from the same
+        // network. The bundled edges are tried for real before giving up.
+        val bundled = byPort(bundledEdges())
+        log("probe found nothing, trying ${bundled.size} bundled edges directly")
+        return bundled
     }
+
+    /**
+     * Round-robins the edges by port.
+     *
+     * A network that blocks WireGuard usually blocks the port, not the address:
+     * listing all 2408 edges first would spend every attempt on the one port that
+     * cannot work there, and never reach 500 or 4500.
+     */
+    private fun byPort(edges: List<WarpEndpoint>): List<WarpEndpoint> {
+        val queues = edges.groupBy { it.port }.values.map { it.toMutableList() }
+        val ordered = mutableListOf<WarpEndpoint>()
+        while (ordered.size < edges.size) {
+            var added = false
+            for (queue in queues) {
+                if (queue.isNotEmpty()) {
+                    ordered += queue.removeAt(0)
+                    added = true
+                }
+            }
+            if (!added) break
+        }
+        return ordered
+    }
+
+    /** The edge list that ships inside the app, used when ranking finds nothing. */
+    private fun bundledEdges(): List<WarpEndpoint> = runCatching {
+        val text = resources.openRawResource(R.raw.servers_warp).bufferedReader().use { it.readText() }
+        parseWarpEdgeList(text)
+    }.getOrDefault(emptyList())
 
     private fun pollStats(live: Session) {
         val stats = parseWarpSessionStatus(live.status())

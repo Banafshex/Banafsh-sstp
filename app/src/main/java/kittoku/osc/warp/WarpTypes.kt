@@ -90,5 +90,33 @@ internal fun parseWarpSessionStatus(json: String): WarpSessionStatus {
     )
 }
 
+/** One handshake answer from the core: the L0 check the WARP list shows. */
+internal data class WarpHandshake(val ok: Boolean, val rttMs: Long, val error: String)
+
+internal fun parseWarpHandshake(json: String): WarpHandshake {
+    val answer = runCatching { JSONObject(json) }.getOrNull()
+        ?: return WarpHandshake(false, 0, "unreadable answer")
+    return WarpHandshake(answer.optBoolean("ok"), answer.optLong("rtt_ms"), answer.optString("error"))
+}
+
+/**
+ * The bundled Cloudflare edge list, same shape as the other services' lists.
+ *
+ * It is the fallback when the ranking finds nothing: a handshake is the only
+ * honest test for an edge, so trying them directly beats giving up on the word
+ * of a probe that ran from the same blocked network.
+ */
+internal fun parseWarpEdgeList(json: String): List<WarpEndpoint> {
+    return runCatching {
+        val array = org.json.JSONArray(json)
+        (0 until array.length()).mapNotNull { index ->
+            val row = array.optJSONObject(index) ?: return@mapNotNull null
+            val ip = row.optString("ip").ifEmpty { row.optString("host") }
+            val port = row.optInt("port")
+            if (ip.isEmpty() || port <= 0) null else WarpEndpoint(ip, port, row.optString("country"), 0)
+        }
+    }.getOrDefault(emptyList())
+}
+
 internal fun parseWarpRegistered(json: String): Boolean =
     runCatching { JSONObject(json).optBoolean("registered") }.getOrDefault(false)

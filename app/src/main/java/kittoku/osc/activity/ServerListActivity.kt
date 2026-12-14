@@ -29,6 +29,7 @@ import kittoku.osc.R
 import kittoku.osc.preference.accessor.getStringPrefValue
 import kittoku.osc.IkeProbe
 import kittoku.osc.Protocol
+import kittoku.osc.warp.WarpProbe
 import kittoku.osc.ProtocolSwitch
 import kittoku.osc.ServerTester
 import kittoku.osc.flagEmoji
@@ -391,7 +392,10 @@ class ServerListActivity : AppCompatActivity() {
 
         val myGeneration = generation
         // L2TP does not use the server's TCP port: it is tested with an IKE message on UDP 500.
+        // WARP's ports speak UDP WireGuard, so the only honest test is a real handshake in the core.
         val useIke = ProtocolSwitch.get(this) == Protocol.L2TP
+        val useWarp = ProtocolSwitch.get(this) == Protocol.WARP
+        val appContext = applicationContext
         val pool = Executors.newFixedThreadPool(16)
         executor = pool
 
@@ -402,7 +406,11 @@ class ServerListActivity : AppCompatActivity() {
             val server = servers[index]
 
             pool.execute {
-                val ms = if (useIke) IkeProbe.test(server.host) else ServerTester.test(server.host, server.port)
+                val ms = when {
+                    useWarp -> WarpProbe.test(appContext, server.host, server.port)
+                    useIke -> IkeProbe.test(server.host)
+                    else -> ServerTester.test(server.host, server.port)
+                }
 
                 handler.post {
                     if (myGeneration != generation) {

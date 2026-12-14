@@ -56,6 +56,15 @@ internal object WarpCore {
     fun connect(controller: Controller, fd: Int, endpoint: String, protector: Protector): Session =
         controller.connect(fd, endpoint, protector)
 
+    /**
+     * One real WireGuard handshake against "ip:port".
+     *
+     * This is the only honest test for a WARP edge: the port speaks UDP
+     * WireGuard, so a TCP connect reports every edge as dead.
+     */
+    fun probeEndpoint(controller: Controller, address: String): String =
+        controller.probeEndpoint(address)
+
     /** Judges a trace body fetched through the VPN; never assumes a country. */
     fun judgeTrace(body: String, want: String): String = Mobile.judgeTrace(body, want)
 }

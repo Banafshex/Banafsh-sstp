@@ -444,6 +444,64 @@ func (s *Session) keepProtected(protect Protector) {
 	}
 }
 
+// ProbeEndpoint runs one real WireGuard handshake against "ip:port" and answers
+// {ok, rtt_ms, error}.
+//
+// The server list needs this for WARP: those endpoints only speak UDP WireGuard,
+// so a TCP connect to the same port always fails and would report every edge as
+// dead. One handshake is exactly the question the user is asking ("will this
+// edge answer me?"), and the answer is also the first thing to look at when
+// nothing connects at all.
+func (c *Controller) ProbeEndpoint(endpoint string) string {
+	c.mu.Lock()
+	params, err := c.paramsLocked()
+	timeoutMs := c.cfg.Endpoints.Probe.TimeoutMs
+	c.mu.Unlock()
+
+	out := struct {
+		OK    bool   `json:"ok"`
+		RTTms int64  `json:"rtt_ms,omitempty"`
+		Error string `json:"error,omitempty"`
+	}{}
+	render := func() string {
+		encoded, merr := marshal(out)
+		if merr != nil {
+			return `{"ok":false}`
+		}
+		return encoded
+	}
+
+	if err != nil {
+		out.Error = err.Error()
+		return render()
+	}
+
+	cand, err := parseEndpoint(endpoint)
+	if err != nil {
+		out.Error = err.Error()
+		return render()
+	}
+
+	if timeoutMs <= 0 {
+		timeoutMs = 2000
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutMs)*time.Millisecond)
+	defer cancel()
+
+	rtt, err := (&wireguard.Prober{Params: params}).Handshake(ctx, cand)
+	if err != nil {
+		out.Error = err.Error()
+		return render()
+	}
+
+	out.OK = true
+	out.RTTms = rtt.Milliseconds()
+	if out.RTTms == 0 {
+		out.RTTms = 1
+	}
+	return render()
+}
+
 // JudgeTrace parses a cdn-cgi/trace body the app fetched through the VPN and
 // compares it with the wanted country. It is the Android way of answering "may
 // I show this flag?" without a second tunnel.
