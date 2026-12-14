@@ -28,7 +28,9 @@ internal object WarpCore {
     fun available(): Boolean = runCatching { bindingVersion().isNotEmpty() }.getOrDefault(false)
 
     /** Opens the core over the directory where identity and device are stored. */
-    fun controller(dataDir: String): Controller = Mobile.newController(dataDir)
+    // gomobile renders Go's New as new_: `new` is a Java keyword, and the
+    // generator appends an underscore instead of inventing a name.
+    fun controller(dataDir: String): Controller = Mobile.new_(dataDir)
 
     fun status(controller: Controller): String = controller.status()
 
