@@ -1,24 +1,5 @@
 [
   {
-    "host_name": "public-vpn-208",
-    "host": "public-vpn-208.opengw.net",
-    "ip": "219.100.37.166",
-    "port": 443,
-    "port_guessed": false,
-    "udp_port": 0,
-    "country": "JP",
-    "country_name": "Japan",
-    "speed_mbps": 383.37,
-    "ping": 16,
-    "sessions": 0,
-    "score": 2384858,
-    "uptime_hours": 1292.4,
-    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-17T03:40:24Z",
-    "carried": true,
-    "ike_ms": 130
-  },
-  {
     "host_name": "public-vpn-194",
     "host": "public-vpn-194.opengw.net",
     "ip": "219.100.37.210",
@@ -57,25 +38,6 @@
     "ike_ms": 127
   },
   {
-    "host_name": "public-vpn-102",
-    "host": "public-vpn-102.opengw.net",
-    "ip": "219.100.37.32",
-    "port": 443,
-    "port_guessed": false,
-    "udp_port": 0,
-    "country": "JP",
-    "country_name": "Japan",
-    "speed_mbps": 337.34,
-    "ping": 18,
-    "sessions": 0,
-    "score": 1175576,
-    "uptime_hours": 1300.6,
-    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-17T11:59:05Z",
-    "carried": true,
-    "ike_ms": 127
-  },
-  {
     "host_name": "public-vpn-68",
     "host": "public-vpn-68.opengw.net",
     "ip": "219.100.37.17",
@@ -92,7 +54,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T11:59:05Z",
     "carried": true,
-    "ike_ms": 127
+    "ike_ms": 131
   },
   {
     "host_name": "public-vpn-0",
@@ -149,7 +111,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 127
   },
   {
     "host_name": "public-vpn-49",
@@ -168,7 +130,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 128
   },
   {
     "host_name": "public-vpn-97",
@@ -187,26 +149,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 127
-  },
-  {
-    "host_name": "public-vpn-37",
-    "host": "public-vpn-37.opengw.net",
-    "ip": "219.100.37.1",
-    "port": 443,
-    "port_guessed": false,
-    "udp_port": 0,
-    "country": "JP",
-    "country_name": "Japan",
-    "speed_mbps": 664.28,
-    "ping": 22,
-    "sessions": 0,
-    "score": 1823446,
-    "uptime_hours": 1306.2,
-    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-17T17:38:25Z",
-    "carried": true,
-    "ike_ms": 132
+    "ike_ms": 166
   },
   {
     "host_name": "public-vpn-183",
@@ -225,7 +168,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 128
+    "ike_ms": 127
   },
   {
     "host_name": "laud",
@@ -244,7 +187,7 @@
     "operator": "Japan VPN",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 142
+    "ike_ms": 146
   },
   {
     "host_name": "public-vpn-119",
@@ -263,7 +206,121 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 147
+    "ike_ms": 127
+  },
+  {
+    "host_name": "public-vpn-130",
+    "host": "public-vpn-130.opengw.net",
+    "ip": "219.100.37.90",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 377.39,
+    "ping": 8,
+    "sessions": 0,
+    "score": 1806166,
+    "uptime_hours": 1315.7,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T02:54:21Z",
+    "carried": true,
+    "ike_ms": 127
+  },
+  {
+    "host_name": "public-vpn-200",
+    "host": "public-vpn-200.opengw.net",
+    "ip": "219.100.37.213",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 337.84,
+    "ping": 8,
+    "sessions": 0,
+    "score": 2055541,
+    "uptime_hours": 1315.7,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T02:54:21Z",
+    "carried": true,
+    "ike_ms": 129
+  },
+  {
+    "host_name": "public-vpn-156",
+    "host": "public-vpn-156.opengw.net",
+    "ip": "219.100.37.95",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 342.73,
+    "ping": 16,
+    "sessions": 0,
+    "score": 2119024,
+    "uptime_hours": 1315.7,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T02:54:21Z",
+    "carried": true,
+    "ike_ms": 127
+  },
+  {
+    "host_name": "public-vpn-71",
+    "host": "public-vpn-71.opengw.net",
+    "ip": "219.100.37.25",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 333.35,
+    "ping": 18,
+    "sessions": 0,
+    "score": 1895842,
+    "uptime_hours": 1315.7,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T02:54:21Z",
+    "carried": true,
+    "ike_ms": 129
+  },
+  {
+    "host_name": "public-vpn-138",
+    "host": "public-vpn-138.opengw.net",
+    "ip": "219.100.37.117",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 386.83,
+    "ping": 23,
+    "sessions": 0,
+    "score": 2319756,
+    "uptime_hours": 1315.7,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T02:54:21Z",
+    "carried": true,
+    "ike_ms": 126
+  },
+  {
+    "host_name": "public-vpn-184",
+    "host": "public-vpn-184.opengw.net",
+    "ip": "219.100.37.162",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 513.15,
+    "ping": 19,
+    "sessions": 0,
+    "score": 1370651,
+    "uptime_hours": 1315.7,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T02:54:21Z",
+    "carried": true,
+    "ike_ms": 127
   },
   {
     "host_name": "public-vpn-39",
@@ -282,7 +339,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T11:59:05Z",
     "carried": true,
-    "ike_ms": 126
+    "ike_ms": 127
   },
   {
     "host_name": "public-vpn-164",
@@ -301,7 +358,26 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T11:59:05Z",
     "carried": true,
-    "ike_ms": 131
+    "ike_ms": 126
+  },
+  {
+    "host_name": "public-vpn-117",
+    "host": "public-vpn-117.opengw.net",
+    "ip": "219.100.37.61",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 272.19,
+    "ping": 18,
+    "sessions": 0,
+    "score": 2259878,
+    "uptime_hours": 1315.7,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T02:54:21Z",
+    "carried": true,
+    "ike_ms": 128
   },
   {
     "host_name": "public-vpn-120",
@@ -320,7 +396,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 128
+    "ike_ms": 127
   },
   {
     "host_name": "public-vpn-94",
@@ -339,7 +415,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T11:59:05Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 127
   },
   {
     "host_name": "public-vpn-219",
@@ -358,45 +434,26 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T11:59:05Z",
     "carried": true,
-    "ike_ms": 138
+    "ike_ms": 127
   },
   {
-    "host_name": "public-vpn-75",
-    "host": "public-vpn-75.opengw.net",
-    "ip": "219.100.37.24",
+    "host_name": "public-vpn-165",
+    "host": "public-vpn-165.opengw.net",
+    "ip": "219.100.37.127",
     "port": 443,
     "port_guessed": false,
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 258.91,
-    "ping": 12,
+    "speed_mbps": 254.93,
+    "ping": 15,
     "sessions": 0,
-    "score": 1924618,
-    "uptime_hours": 1300.6,
+    "score": 2159793,
+    "uptime_hours": 1315.7,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-17T11:59:05Z",
+    "last_seen": "2026-12-18T02:54:21Z",
     "carried": true,
-    "ike_ms": 126
-  },
-  {
-    "host_name": "public-vpn-205",
-    "host": "public-vpn-205.opengw.net",
-    "ip": "219.100.37.214",
-    "port": 443,
-    "port_guessed": false,
-    "udp_port": 0,
-    "country": "JP",
-    "country_name": "Japan",
-    "speed_mbps": 255.99,
-    "ping": 17,
-    "sessions": 0,
-    "score": 2836379,
-    "uptime_hours": 1310.1,
-    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-17T21:34:17Z",
-    "carried": true,
-    "ike_ms": 128
+    "ike_ms": 127
   },
   {
     "host_name": "public-vpn-46",
@@ -415,7 +472,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 128
+    "ike_ms": 126
   },
   {
     "host_name": "public-vpn-253",
@@ -434,7 +491,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 127
+    "ike_ms": 137
   },
   {
     "host_name": "public-vpn-232",
@@ -475,6 +532,25 @@
     "ike_ms": 127
   },
   {
+    "host_name": "public-vpn-50",
+    "host": "public-vpn-50.opengw.net",
+    "ip": "219.100.37.14",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 236.34,
+    "ping": 14,
+    "sessions": 0,
+    "score": 2945727,
+    "uptime_hours": 1315.7,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T02:54:21Z",
+    "carried": true,
+    "ike_ms": 126
+  },
+  {
     "host_name": "public-vpn-55",
     "host": "public-vpn-55.opengw.net",
     "ip": "219.100.37.20",
@@ -491,7 +567,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 130
+    "ike_ms": 141
   },
   {
     "host_name": "public-vpn-215",
@@ -510,7 +586,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 127
+    "ike_ms": 135
   },
   {
     "host_name": "public-vpn-43",
@@ -529,7 +605,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 127
+    "ike_ms": 135
   },
   {
     "host_name": "public-vpn-135",
@@ -548,7 +624,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 127
+    "ike_ms": 134
   },
   {
     "host_name": "public-vpn-252",
@@ -567,7 +643,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 132
+    "ike_ms": 134
   },
   {
     "host_name": "public-vpn-41",
@@ -586,7 +662,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 130
+    "ike_ms": 135
   },
   {
     "host_name": "public-vpn-152",
@@ -605,7 +681,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 130
+    "ike_ms": 134
   },
   {
     "host_name": "public-vpn-223",
@@ -624,7 +700,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 133
+    "ike_ms": 134
   },
   {
     "host_name": "public-vpn-79",
@@ -662,7 +738,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 136
+    "ike_ms": 134
   },
   {
     "host_name": "public-vpn-72",
@@ -681,7 +757,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 133
   },
   {
     "host_name": "public-vpn-64",
@@ -700,26 +776,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 126
-  },
-  {
-    "host_name": "public-vpn-44",
-    "host": "public-vpn-44.opengw.net",
-    "ip": "219.100.37.8",
-    "port": 443,
-    "port_guessed": false,
-    "udp_port": 0,
-    "country": "JP",
-    "country_name": "Japan",
-    "speed_mbps": 189.92,
-    "ping": 10,
-    "sessions": 0,
-    "score": 2741015,
-    "uptime_hours": 1310.1,
-    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-17T21:34:17Z",
-    "carried": true,
-    "ike_ms": 128
+    "ike_ms": 133
   },
   {
     "host_name": "public-vpn-82",
@@ -738,7 +795,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 127
+    "ike_ms": 133
   },
   {
     "host_name": "public-vpn-228",
@@ -757,7 +814,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 132
   },
   {
     "host_name": "public-vpn-88",
@@ -776,7 +833,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 133
   },
   {
     "host_name": "public-vpn-163",
@@ -795,7 +852,7 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 133
   },
   {
     "host_name": "public-vpn-53",
@@ -806,53 +863,15 @@
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 174.66,
-    "ping": 9,
-    "sessions": 0,
-    "score": 1383318,
-    "uptime_hours": 1310.1,
-    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-17T21:34:17Z",
-    "carried": true,
-    "ike_ms": 128
-  },
-  {
-    "host_name": "public-vpn-161",
-    "host": "public-vpn-161.opengw.net",
-    "ip": "219.100.37.122",
-    "port": 443,
-    "port_guessed": false,
-    "udp_port": 0,
-    "country": "JP",
-    "country_name": "Japan",
-    "speed_mbps": 173.24,
+    "speed_mbps": 227.94,
     "ping": 10,
-    "sessions": 0,
-    "score": 2095915,
-    "uptime_hours": 1306.2,
+    "sessions": 20,
+    "score": 2076758,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-17T17:38:25Z",
-    "carried": true,
-    "ike_ms": 128
-  },
-  {
-    "host_name": "public-vpn-117",
-    "host": "public-vpn-117.opengw.net",
-    "ip": "219.100.37.61",
-    "port": 443,
-    "port_guessed": false,
-    "udp_port": 0,
-    "country": "JP",
-    "country_name": "Japan",
-    "speed_mbps": 272.19,
-    "ping": 18,
-    "sessions": 36,
-    "score": 2259878,
-    "uptime_hours": 1315.7,
-    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
-    "ike_ms": 128
+    "ike_ms": 133
   },
   {
     "host_name": "public-vpn-118",
@@ -871,26 +890,26 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T17:38:25Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 132
   },
   {
-    "host_name": "public-vpn-130",
-    "host": "public-vpn-130.opengw.net",
-    "ip": "219.100.37.90",
+    "host_name": "public-vpn-109",
+    "host": "public-vpn-109.opengw.net",
+    "ip": "219.100.37.86",
     "port": 443,
     "port_guessed": false,
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 377.39,
+    "speed_mbps": 267.66,
     "ping": 8,
-    "sessions": 51,
-    "score": 1806166,
-    "uptime_hours": 1315.7,
+    "sessions": 44,
+    "score": 2695297,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
-    "ike_ms": 128
+    "ike_ms": 132
   },
   {
     "host_name": "public-vpn-122",
@@ -909,26 +928,45 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 127
+    "ike_ms": 132
   },
   {
-    "host_name": "public-vpn-200",
-    "host": "public-vpn-200.opengw.net",
-    "ip": "219.100.37.213",
+    "host_name": "public-vpn-75",
+    "host": "public-vpn-75.opengw.net",
+    "ip": "219.100.37.24",
     "port": 443,
     "port_guessed": false,
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 337.84,
-    "ping": 8,
-    "sessions": 72,
-    "score": 2055541,
-    "uptime_hours": 1315.7,
+    "speed_mbps": 359.47,
+    "ping": 11,
+    "sessions": 74,
+    "score": 2801407,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
-    "ike_ms": 127
+    "ike_ms": 131
+  },
+  {
+    "host_name": "public-vpn-211",
+    "host": "public-vpn-211.opengw.net",
+    "ip": "219.100.37.168",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 236.77,
+    "ping": 9,
+    "sessions": 46,
+    "score": 2062083,
+    "uptime_hours": 1324.2,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T11:41:08Z",
+    "carried": false,
+    "ike_ms": 140
   },
   {
     "host_name": "public-vpn-114",
@@ -947,45 +985,102 @@
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
     "last_seen": "2026-12-17T21:34:17Z",
     "carried": true,
-    "ike_ms": 129
+    "ike_ms": 131
   },
   {
-    "host_name": "public-vpn-156",
-    "host": "public-vpn-156.opengw.net",
-    "ip": "219.100.37.95",
+    "host_name": "public-vpn-44",
+    "host": "public-vpn-44.opengw.net",
+    "ip": "219.100.37.8",
     "port": 443,
     "port_guessed": false,
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 342.73,
-    "ping": 16,
-    "sessions": 78,
-    "score": 2119024,
-    "uptime_hours": 1315.7,
+    "speed_mbps": 243.57,
+    "ping": 18,
+    "sessions": 58,
+    "score": 2108231,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
+    "carried": false,
+    "ike_ms": 133
+  },
+  {
+    "host_name": "public-vpn-205",
+    "host": "public-vpn-205.opengw.net",
+    "ip": "219.100.37.214",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 258.27,
+    "ping": 25,
+    "sessions": 76,
+    "score": 1216246,
+    "uptime_hours": 1324.2,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T11:41:08Z",
+    "carried": false,
+    "ike_ms": 130
+  },
+  {
+    "host_name": "public-vpn-47",
+    "host": "public-vpn-47.opengw.net",
+    "ip": "219.100.37.11",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 246.64,
+    "ping": 10,
+    "sessions": 70,
+    "score": 1172407,
+    "uptime_hours": 1324.2,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T11:41:08Z",
+    "carried": false,
+    "ike_ms": 130
+  },
+  {
+    "host_name": "public-vpn-127",
+    "host": "public-vpn-127.opengw.net",
+    "ip": "219.100.37.63",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 334.4,
+    "ping": 21,
+    "sessions": 102,
+    "score": 2569025,
+    "uptime_hours": 1324.2,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
     "ike_ms": 127
   },
   {
-    "host_name": "public-vpn-71",
-    "host": "public-vpn-71.opengw.net",
-    "ip": "219.100.37.25",
+    "host_name": "public-vpn-102",
+    "host": "public-vpn-102.opengw.net",
+    "ip": "219.100.37.32",
     "port": 443,
     "port_guessed": false,
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 333.35,
-    "ping": 18,
-    "sessions": 78,
-    "score": 1895842,
-    "uptime_hours": 1315.7,
+    "speed_mbps": 379.9,
+    "ping": 15,
+    "sessions": 105,
+    "score": 1523894,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
-    "ike_ms": 131
+    "ike_ms": 130
   },
   {
     "host_name": "public-vpn-105",
@@ -996,15 +1091,34 @@
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 594.94,
+    "speed_mbps": 609.28,
     "ping": 9,
-    "sessions": 94,
-    "score": 2471062,
-    "uptime_hours": 1315.7,
+    "sessions": 116,
+    "score": 1794400,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
-    "ike_ms": 131
+    "ike_ms": 130
+  },
+  {
+    "host_name": "public-vpn-154",
+    "host": "public-vpn-154.opengw.net",
+    "ip": "219.100.37.121",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 239.74,
+    "ping": 11,
+    "sessions": 98,
+    "score": 1661890,
+    "uptime_hours": 1324.2,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T11:41:08Z",
+    "carried": false,
+    "ike_ms": 132
   },
   {
     "host_name": "public-vpn-213",
@@ -1015,91 +1129,91 @@
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 378.49,
-    "ping": 20,
-    "sessions": 96,
-    "score": 1309927,
-    "uptime_hours": 1315.7,
+    "speed_mbps": 247.54,
+    "ping": 10,
+    "sessions": 106,
+    "score": 2013927,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
-    "carried": false,
-    "ike_ms": 128
-  },
-  {
-    "host_name": "public-vpn-50",
-    "host": "public-vpn-50.opengw.net",
-    "ip": "219.100.37.14",
-    "port": 443,
-    "port_guessed": false,
-    "udp_port": 0,
-    "country": "JP",
-    "country_name": "Japan",
-    "speed_mbps": 236.34,
-    "ping": 14,
-    "sessions": 66,
-    "score": 2945727,
-    "uptime_hours": 1315.7,
-    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
     "ike_ms": 130
   },
   {
-    "host_name": "public-vpn-138",
-    "host": "public-vpn-138.opengw.net",
-    "ip": "219.100.37.117",
+    "host_name": "public-vpn-161",
+    "host": "public-vpn-161.opengw.net",
+    "ip": "219.100.37.122",
     "port": 443,
     "port_guessed": false,
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 386.83,
-    "ping": 23,
-    "sessions": 105,
-    "score": 2319756,
-    "uptime_hours": 1315.7,
+    "speed_mbps": 222.85,
+    "ping": 24,
+    "sessions": 92,
+    "score": 1346279,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
-    "ike_ms": 131
+    "ike_ms": 132
   },
   {
-    "host_name": "public-vpn-165",
-    "host": "public-vpn-165.opengw.net",
-    "ip": "219.100.37.127",
+    "host_name": "public-vpn-85",
+    "host": "public-vpn-85.opengw.net",
+    "ip": "219.100.37.81",
     "port": 443,
     "port_guessed": false,
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 254.93,
-    "ping": 15,
-    "sessions": 87,
-    "score": 2159793,
-    "uptime_hours": 1315.7,
+    "speed_mbps": 726.7,
+    "ping": 13,
+    "sessions": 152,
+    "score": 2140299,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
     "ike_ms": 130
   },
   {
-    "host_name": "public-vpn-184",
-    "host": "public-vpn-184.opengw.net",
-    "ip": "219.100.37.162",
+    "host_name": "public-vpn-98",
+    "host": "public-vpn-98.opengw.net",
+    "ip": "219.100.37.31",
     "port": 443,
     "port_guessed": false,
     "udp_port": 0,
     "country": "JP",
     "country_name": "Japan",
-    "speed_mbps": 513.15,
-    "ping": 19,
-    "sessions": 126,
-    "score": 1370651,
-    "uptime_hours": 1315.7,
+    "speed_mbps": 253.2,
+    "ping": 12,
+    "sessions": 139,
+    "score": 2375655,
+    "uptime_hours": 1324.2,
     "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
-    "ike_ms": 128
+    "ike_ms": 130
+  },
+  {
+    "host_name": "public-vpn-37",
+    "host": "public-vpn-37.opengw.net",
+    "ip": "219.100.37.1",
+    "port": 443,
+    "port_guessed": false,
+    "udp_port": 0,
+    "country": "JP",
+    "country_name": "Japan",
+    "speed_mbps": 1024.53,
+    "ping": 26,
+    "sessions": 186,
+    "score": 2130400,
+    "uptime_hours": 1324.2,
+    "operator": "Daiyuu Nobori_ Japan. Academic Use Only.",
+    "last_seen": "2026-12-18T11:41:08Z",
+    "carried": false,
+    "ike_ms": 130
   },
   {
     "host_name": "opengw",
@@ -1110,14 +1224,14 @@
     "udp_port": 0,
     "country": "RO",
     "country_name": "Romania",
-    "speed_mbps": 494.52,
-    "ping": 3,
-    "sessions": 175,
-    "score": 1399404,
-    "uptime_hours": 562.5,
+    "speed_mbps": 633.75,
+    "ping": 6,
+    "sessions": 214,
+    "score": 1355818,
+    "uptime_hours": 572.3,
     "operator": "Japan VPN",
-    "last_seen": "2026-12-18T02:54:21Z",
+    "last_seen": "2026-12-18T11:41:08Z",
     "carried": false,
-    "ike_ms": 130
+    "ike_ms": 190
   }
 ]
